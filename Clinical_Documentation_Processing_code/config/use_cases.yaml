@@ -1,0 +1,92 @@
+use_cases:
+  # ---------------- Document ingestion ----------------
+  - id: UC-ING-01
+    category: ingestion
+    title: Load documents from a folder
+    actor: Clinical reviewer
+    priority: Must
+    document_types: [all]
+    flow: Reviewer drops TXT/PDF/DOCX files into data/inbox; system reads and normalises text.
+    output: One JSON record per document in outputs/documents/
+
+  - id: UC-ING-02
+    category: ingestion
+    title: Classify document type
+    actor: System
+    priority: Must
+    document_types: [all]
+    flow: System assigns one of the eight document types with a confidence score.
+    output: document_type and confidence added to the document record
+
+  - id: UC-ING-03
+    category: ingestion
+    title: Detect sections
+    actor: System
+    priority: Must
+    document_types: [all]
+    flow: System splits the text into the type's typical sections.
+    output: Ordered list of sections with character offsets
+
+  - id: UC-ING-04
+    category: ingestion
+    title: Extract clinical entities
+    actor: System
+    priority: Must
+    document_types: [clinical_report, lab_report, discharge_summary, prescription, medical_history, imaging_report]
+    flow: System extracts the type's key entities with negation status.
+    output: Entities JSON with text, label, offsets, negated flag
+
+  - id: UC-ING-05
+    category: ingestion
+    title: Chunk and index for retrieval
+    actor: System
+    priority: Must
+    document_types: [all]
+    flow: System chunks sections and stores embeddings in a local file-based index.
+    output: Index files in outputs/index/
+
+  # ---------------- Question answering ----------------
+  - id: UC-QA-01
+    category: question_answering
+    title: Ask a question about one document
+    actor: Clinical reviewer
+    priority: Must
+    document_types: [all]
+    flow: "Example: 'What medications was the patient discharged on?'"
+    output: Answer with cited source passages
+
+  - id: UC-QA-02
+    category: question_answering
+    title: Ask a question across many documents
+    actor: Clinical reviewer
+    priority: Should
+    document_types: [all]
+    flow: "Example: 'Which patients had HbA1c above 7%?'"
+    output: Answer listing documents and citations
+
+  - id: UC-QA-03
+    category: question_answering
+    title: Look up protocol criteria
+    actor: Clinical research associate
+    priority: Should
+    document_types: [clinical_trial_protocol, case_report_form]
+    flow: "Example: 'Is a patient with eGFR 40 eligible?'"
+    output: Matching inclusion/exclusion criteria with citations
+
+  - id: UC-QA-04
+    category: question_answering
+    title: Summarise a document
+    actor: Clinical reviewer
+    priority: Should
+    document_types: [discharge_summary, clinical_report, imaging_report, medical_history]
+    flow: Reviewer requests a structured summary.
+    output: Section-wise summary with citations
+
+  - id: UC-QA-05
+    category: question_answering
+    title: Flag answers for human review
+    actor: System
+    priority: Must
+    document_types: [all]
+    flow: Answers with low confidence or missing citations are flagged.
+    output: review_required flag and reason on every answer

@@ -1,0 +1,12 @@
+RADIOLOGY REPORT (SYNTHETIC SAMPLE - NOT A REAL PATIENT)
+Patient ID: SYN-0003    Date: 2026-12-05
+
+Exam: CT chest with contrast
+Technique: Axial images from lung apices to adrenal glands after IV contrast.
+Comparison: Chest X-ray 2026-11-20.
+
+Findings:
+A 9 mm solid nodule in the right upper lobe. No pleural effusion. No evidence of pulmonary embolism. Mediastinal lymph nodes are not enlarged.
+
+Impression:
+Right upper lobe 9 mm solid pulmonary nodule. Recommend follow-up CT in 3 months.

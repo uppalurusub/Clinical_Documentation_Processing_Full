@@ -1,0 +1,66 @@
+supported_file_formats: [".txt", ".pdf", ".docx"]
+
+document_types:
+  - id: clinical_report
+    name: Clinical Report
+    priority: Must
+    description: Physician progress or consultation note describing assessment and plan.
+    typical_sections: [Chief Complaint, History of Present Illness, Examination, Assessment, Plan]
+    key_entities: [diagnosis, symptom, medication, procedure, vital_sign]
+    keywords: [chief complaint, history of present illness, assessment and plan, progress note, consultation]
+
+  - id: lab_report
+    name: Lab Report
+    priority: Must
+    description: Laboratory test results with values, units and reference ranges.
+    typical_sections: [Patient Details, Specimen, Test Results, Reference Range, Interpretation]
+    key_entities: [lab_test, lab_value, unit, reference_range, abnormal_flag, date]
+    keywords: [reference range, specimen, hemoglobin, hba1c, creatinine, result, units, laboratory]
+
+  - id: discharge_summary
+    name: Discharge Summary
+    priority: Must
+    description: Summary of a hospital stay, treatment given and discharge instructions.
+    typical_sections: [Admission Date, Discharge Date, Diagnosis, Hospital Course, Discharge Medications, Follow-up]
+    key_entities: [diagnosis, procedure, medication, date, follow_up]
+    keywords: [discharge summary, hospital course, admission date, discharge date, discharge medications, follow-up]
+
+  - id: prescription
+    name: Prescription
+    priority: Must
+    description: Medication order with drug, dose, route, frequency and duration.
+    typical_sections: [Prescriber, Patient, Medications, Instructions]
+    key_entities: [medication, dose, route, frequency, duration]
+    keywords: [rx, prescription, tablet, capsule, mg, once daily, twice daily, bid, tid, refill]
+
+  - id: medical_history
+    name: Medical History
+    priority: Should
+    description: Past medical, surgical, family and social history of a patient.
+    typical_sections: [Past Medical History, Surgical History, Family History, Social History, Allergies]
+    key_entities: [diagnosis, procedure, allergy, family_history, social_history]
+    keywords: [past medical history, surgical history, family history, social history, allergies]
+
+  - id: clinical_trial_protocol
+    name: Clinical Trial Protocol
+    priority: Should
+    description: Study design document with objectives, eligibility and schedule of assessments.
+    typical_sections: [Objectives, Study Design, Inclusion Criteria, Exclusion Criteria, Schedule of Assessments, Endpoints]
+    key_entities: [inclusion_criterion, exclusion_criterion, endpoint, visit, dosage_arm]
+    keywords: [protocol, inclusion criteria, exclusion criteria, primary endpoint, randomized, study design]
+
+  - id: case_report_form
+    name: Case Report Form
+    priority: Could
+    description: Structured study data capture form for a subject visit.
+    typical_sections: [Subject ID, Visit, Demographics, Vital Signs, Adverse Events, Concomitant Medications]
+    key_entities: [subject_id, visit, adverse_event, vital_sign, medication]
+    keywords: [case report form, crf, subject id, visit, adverse event, investigator signature]
+
+  - id: imaging_report
+    name: Imaging Report
+    priority: Should
+    description: Radiology report describing technique, findings and impression.
+    typical_sections: [Exam, Technique, Comparison, Findings, Impression]
+    key_entities: [modality, body_part, finding, impression]
+    keywords: [impression, findings, technique, ct, mri, x-ray, ultrasound, radiology]

@@ -1,0 +1,61 @@
+plan:
+  start_date: "2026-12-14"   # Monday of Week 1; change and re-run to shift all dates
+  phases:
+    - phase: 1
+      week: 1
+      name: Requirement Analysis and Project Planning
+      objective: Understand the business problem and define the project scope.
+      deliverables: [Business requirement document, Functional requirements, High-level architecture, Technical design document, Initial project plan]
+      milestone: "M1: Requirements approved"
+    - phase: 2
+      week: 2
+      name: Project Setup and API Development
+      objective: Establish the Python project structure and application foundation.
+      deliverables: [Working FastAPI application, Modular folder structure, Document upload API, RAG query API, Evaluation API skeleton, API documentation]
+      milestone: "M2: API foundation ready"
+    - phase: 3
+      week: 3
+      duration_weeks: 2
+      name: Document Classification and Text Extraction
+      objective: Build the document ingestion pipeline.
+      deliverables: [Document Classification Agent, Text Extraction and Chunking Agent, PDF processing implementation, Sample clinical document dataset]
+      milestone: "M3: Document processing completed"
+    - phase: 4
+      week: 5
+      name: Embedding and Vector Indexing
+      objective: Convert extracted text into searchable vector representations.
+      deliverables: [Embedding and Indexing Agent, ChromaDB integration, Persistent vector storage, Basic semantic search functionality]
+      milestone: "M4: Vector indexing completed"
+    - phase: 5
+      week: 6
+      name: LangGraph Agent Orchestration
+      objective: Connect the processing components through LangGraph.
+      deliverables: [Clinical RAG graph, Five specialized processing nodes, Conditional workflow routing, Shared state management]
+      milestone: "M5: Agent orchestration completed"
+    - phase: 6
+      week: 7
+      duration_weeks: 2
+      name: RAG Retrieval and LLM Integration
+      objective: Generate contextual answers from indexed clinical documents.
+      deliverables: [Clinical Retrieval Agent, Answer Generation and Validation Agent, OpenRouter integration, End-to-end RAG functionality]
+      milestone: "M6: End-to-end RAG workflow ready"
+    - phase: 7
+      week: 9
+      name: Evaluation, Cost Tracking and Monitoring
+      objective: Measure system quality, operational performance and LLM consumption.
+      deliverables: [Evaluation dataset, Evaluation metrics, Token usage tracking, Cost calculation, Execution and performance reports]
+      milestone: "M7: Evaluation and monitoring ready"
+    - phase: 8
+      week: 10
+      duration_weeks: 2
+      name: Testing and Optimization
+      objective: Verify that all project components work correctly together.
+      deliverables: [Unit test results, Integration test results, Evaluation report, Defect resolution report, Optimized configuration]
+      milestone: "M8: System testing completed"
+    - phase: 9
+      week: 12
+      duration_weeks: 1
+      name: Deployment and Pilot Readiness
+      objective: Prepare the solution for a controlled pilot demonstration.
+      deliverables: [Pilot-ready application package, Deployment instructions, API documentation, Technical documentation, Final project presentation, Pilot readiness report]
+      milestone: "M9: Pilot readiness sign-off"

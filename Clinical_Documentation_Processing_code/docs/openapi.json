@@ -1,0 +1,6178 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Clinical NLP API",
+    "description": "\nFile-based multi-agent API for clinical document review.\n\n* **Documents** - upload TXT/PDF/DOCX files; AG-1 classifies, AG-2 extracts sections and entities.\n* **RAG Query** - ask questions; AG-3 retrieves, AG-4 answers with citations, AG-5 validates.\n* **Semantic Search / Vector Index** - AG-3.1 embeds chunks (Sentence Transformers) into ChromaDB.\n* **Clinical RAG Graph** - LangGraph connects the five agents; uploads and /query run through it.\n* **RAG + LLM** - top-K semantic retrieval, grounded prompt, Llama 3.3 70B Instruct via OpenRouter,\n  answer validation and document references.\n* **Evaluation** - labelled evaluation dataset, full metric suite, KPI scorecard, history.\n* **Monitoring** - token usage, LLM cost, document processing time, query latency (all from files).\n\n* **System** - version, effective configuration, storage health; a demo page at `/demo`.\n\nAll data is stored as files (set `CNLP_STORAGE_DIR` to keep uploads, outputs and the embedded ChromaDB\nvector store under one folder); there is no database server.\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Liveness check",
+        "description": "Returns 200 while the process is running.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness check",
+        "description": "Checks the requirement config, writable folders and optional file parsers.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required check failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/upload": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Upload one or more clinical documents",
+        "description": "Checks each file (type, size; PDFs: valid header, not password-protected, page limit),\nskips exact duplicates, then runs AG-1.1 text extraction & chunking (PyMuPDF),\nAG-1.2 document classification and AG-2 sections & entities. Saves the document\nrecord (JSON) and its chunks (JSONL). Each file is accepted or rejected on its own.",
+        "operationId": "upload_documents_api_v1_documents_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_documents_api_v1_documents_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/load-samples": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Load the synthetic sample documents",
+        "description": "Processes every file in data/samples/ as if it had been uploaded.",
+        "operationId": "load_samples_api_v1_documents_load_samples_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/load-dataset": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Load the sample clinical document dataset",
+        "description": "Processes every PDF/TXT/DOCX under data/dataset/ (create it with\n`python -m backend.dataset.generate_dataset`).",
+        "operationId": "load_dataset_api_v1_documents_load_dataset_post",
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "List processed documents",
+        "operationId": "list_documents_api_v1_documents_get",
+        "parameters": [
+          {
+            "name": "document_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by type, e.g. lab_report",
+              "title": "Document Type"
+            },
+            "description": "Filter by type, e.g. lab_report"
+          },
+          {
+            "name": "category_group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "clinical_care | diagnostics | clinical_research",
+              "title": "Category Group"
+            },
+            "description": "clinical_care | diagnostics | clinical_research"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/types": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Supported document types",
+        "operationId": "document_types_api_v1_documents_types_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentTypeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Document Types Api V1 Documents Types Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/categories": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Document category groups",
+        "operationId": "categories_api_v1_documents_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CategoryGroupOut"
+                  },
+                  "type": "array",
+                  "title": "Response Categories Api V1 Documents Categories Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/classify": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Classify raw text (not stored)",
+        "description": "Runs the Document Classification Agent's classifier on pasted text and returns the type,\nconfidence, category group, per-type scores and the evidence behind the decision.",
+        "operationId": "classify_api_v1_documents_classify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassificationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/pages": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Cleaned text per page",
+        "operationId": "get_pages_api_v1_documents__doc_id__pages_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "include_text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Text"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/chunks": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Chunks with document id and page references",
+        "operationId": "get_chunks_api_v1_documents__doc_id__chunks_get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only chunks that touch this page",
+              "title": "Page"
+            },
+            "description": "Only chunks that touch this page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChunksResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}/rechunk": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Re-chunk a document with a different size or overlap",
+        "description": "Fields left empty use the CNLP_CHUNK_* settings. Replaces outputs/chunks/<doc_id>.jsonl.",
+        "operationId": "rechunk_api_v1_documents__doc_id__rechunk_post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RechunkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechunkResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid chunk settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{doc_id}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Get a processed document",
+        "operationId": "get_document_api_v1_documents__doc_id__get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "include_text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include the full normalised text",
+              "default": false,
+              "title": "Include Text"
+            },
+            "description": "Include the full normalised text"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Delete a document and its files",
+        "operationId": "delete_document_api_v1_documents__doc_id__delete",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query": {
+      "post": {
+        "tags": [
+          "RAG Query"
+        ],
+        "summary": "Ask a question over processed documents",
+        "description": "Runs AG-3 retrieval, AG-4 answering and AG-5 validation on each selected document,\nranks the answers and returns the best one with citations. Each query is saved to\noutputs/queries/<query_id>.json.",
+        "operationId": "query_api_v1_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown doc_ids",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No documents to search",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "post": {
+        "tags": [
+          "Semantic Search"
+        ],
+        "summary": "Semantic search over indexed chunks or documents",
+        "description": "Embeds the query with the same model used for indexing and returns the nearest chunks\n(or document cards) from ChromaDB, with similarity score, text, doc id, pages and section.\nFilter by doc_ids, document_types, category_group or page.",
+        "operationId": "search_api_v1_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Vector index is empty",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/index/stats": {
+      "get": {
+        "tags": [
+          "Vector Index"
+        ],
+        "summary": "Embedding model and ChromaDB statistics",
+        "operationId": "stats_api_v1_index_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/index/documents": {
+      "get": {
+        "tags": [
+          "Vector Index"
+        ],
+        "summary": "Documents in the vector index",
+        "operationId": "indexed_documents_api_v1_index_documents_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/IndexedDocument"
+                  },
+                  "type": "array",
+                  "title": "Response Indexed Documents Api V1 Index Documents Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/index/documents/{doc_id}": {
+      "post": {
+        "tags": [
+          "Vector Index"
+        ],
+        "summary": "Embed and index one document",
+        "description": "Runs AG-3.1: embeds the document's chunks with the configured Sentence Transformers model\nand stores vectors, chunk text and metadata in ChromaDB. Unchanged documents are skipped.",
+        "operationId": "index_document_api_v1_index_documents__doc_id__post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Re-embed even if unchanged",
+              "default": false,
+              "title": "Force"
+            },
+            "description": "Re-embed even if unchanged"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Document not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Vector Index"
+        ],
+        "summary": "Remove a document's vectors (the document itself is kept)",
+        "operationId": "delete_document_vectors_api_v1_index_documents__doc_id__delete",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Document Vectors Api V1 Index Documents  Doc Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/index/rebuild": {
+      "post": {
+        "tags": [
+          "Vector Index"
+        ],
+        "summary": "Index every processed document",
+        "operationId": "rebuild_api_v1_index_rebuild_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebuildRequest",
+                "default": {
+                  "force": false,
+                  "reset": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RebuildResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/index/validate": {
+      "post": {
+        "tags": [
+          "Vector Index"
+        ],
+        "summary": "Check every indexed chunk is stored correctly and can be retrieved",
+        "description": "Compares ChromaDB with outputs/chunks/*.jsonl (ids, text, page metadata), then probes retrieval:\neach chunk's stored vector must return itself first, and a sentence taken from the chunk is\nused as a natural-language query to measure excerpt Recall@k and MRR.",
+        "operationId": "validate_api_v1_index_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationRequest",
+                "default": {
+                  "k": 5,
+                  "max_chunks": 300
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexValidationReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/structure": {
+      "get": {
+        "tags": [
+          "Clinical RAG Graph"
+        ],
+        "summary": "Nodes, edges and Mermaid diagram",
+        "operationId": "structure_api_v1_graph_structure_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphStructure"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/query": {
+      "post": {
+        "tags": [
+          "Clinical RAG Graph"
+        ],
+        "summary": "Run the query workflow",
+        "description": "retrieval (AG-3) -> answer (AG-4) -> validation (AG-5). If nothing is found or the answer\nneeds review, validation routes back to retrieval for a wider hybrid search (up to\nCNLP_GRAPH_MAX_ATTEMPTS). Returns the full route, per-node timings and all passages.",
+        "operationId": "query_api_v1_graph_query_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphRunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/ingest": {
+      "post": {
+        "tags": [
+          "Clinical RAG Graph"
+        ],
+        "summary": "Run the ingestion workflow for uploaded files",
+        "description": "intake (AG-1) -> extraction (AG-2) -> retrieval/indexing (AG-3) -> validation (AG-5).\nFile checks and duplicate detection run first, exactly as for /documents/upload.",
+        "operationId": "ingest_api_v1_graph_ingest_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ingest_api_v1_graph_ingest_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphIngestResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/ingest-and-query": {
+      "post": {
+        "tags": [
+          "Clinical RAG Graph"
+        ],
+        "summary": "Ingest one file and answer a question about it in a single graph run",
+        "description": "Full path through all five nodes: after the ingestion quality gate passes, validation routes\nthe same run into the query workflow, limited to the new document.",
+        "operationId": "ingest_and_query_api_v1_graph_ingest_and_query_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ingest_and_query_api_v1_graph_ingest_and_query_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphRunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/runs": {
+      "get": {
+        "tags": [
+          "Clinical RAG Graph"
+        ],
+        "summary": "Saved graph runs (newest first)",
+        "operationId": "runs_api_v1_graph_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GraphRunSummary"
+                  },
+                  "title": "Response Runs Api V1 Graph Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Clinical RAG Graph"
+        ],
+        "summary": "One saved graph run",
+        "operationId": "get_run_api_v1_graph_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphRunResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rag/ask": {
+      "post": {
+        "tags": [
+          "RAG + LLM"
+        ],
+        "summary": "Answer a question with Llama 3.3 70B and cite the documents",
+        "description": "Embeds the question, retrieves the top-K chunks from ChromaDB (Clinical Retrieval Agent),\nbuilds a grounded prompt with numbered sources, calls Llama 3.3 70B Instruct via OpenRouter,\nvalidates the answer (citations, numbers, sentence support) and returns it with references.\nInvalid answers are regenerated once; if still invalid, a quoted answer is returned and flagged.",
+        "operationId": "ask_api_v1_rag_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rag/retrieve": {
+      "post": {
+        "tags": [
+          "RAG + LLM"
+        ],
+        "summary": "Top-K semantic retrieval only (no LLM)",
+        "operationId": "retrieve_api_v1_rag_retrieve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetrieveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetrieveResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rag/config": {
+      "get": {
+        "tags": [
+          "RAG + LLM"
+        ],
+        "summary": "Active LLM, prompt and retrieval settings (the API key is never returned)",
+        "operationId": "config_api_v1_rag_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Config Api V1 Rag Config Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rag/llm/test": {
+      "post": {
+        "tags": [
+          "RAG + LLM"
+        ],
+        "summary": "Send one tiny prompt to check the OpenRouter key",
+        "operationId": "llm_test_api_v1_rag_llm_test_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LLMTestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/monitoring/summary": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "One-page operational summary",
+        "operationId": "summary_api_v1_monitoring_summary_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the last N days",
+              "title": "Days"
+            },
+            "description": "Only the last N days"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Summary Api V1 Monitoring Summary Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/monitoring/tokens": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "Input/output token usage from outputs/llm_calls/*.jsonl",
+        "operationId": "tokens_api_v1_monitoring_tokens_get",
+        "parameters": [
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "day",
+                    "model",
+                    "provider",
+                    "run_id",
+                    "prompt_version"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "day",
+              "title": "Group By"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Tokens Api V1 Monitoring Tokens Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/monitoring/costs": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "LLM cost (actual when OpenRouter returns it, otherwise estimated) and projection",
+        "operationId": "costs_api_v1_monitoring_costs_get",
+        "parameters": [
+          {
+            "name": "queries_per_day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "For the monthly projection",
+              "default": 100,
+              "title": "Queries Per Day"
+            },
+            "description": "For the monthly projection"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Costs Api V1 Monitoring Costs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/monitoring/performance": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "Document processing time and query latency (from graph run files)",
+        "operationId": "performance_api_v1_monitoring_performance_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only the newest N runs",
+              "title": "Limit"
+            },
+            "description": "Only the newest N runs"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Performance Api V1 Monitoring Performance Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/monitoring/requests": {
+      "get": {
+        "tags": [
+          "Monitoring"
+        ],
+        "summary": "API latency and error rates per endpoint (outputs/metrics/)",
+        "operationId": "requests_api_v1_monitoring_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Requests Api V1 Monitoring Requests Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/kpis": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "KPI definitions and targets",
+        "operationId": "kpis_api_v1_evaluation_kpis_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KPIDefinition"
+                  },
+                  "type": "array",
+                  "title": "Response Kpis Api V1 Evaluation Kpis Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/score": {
+      "post": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Score measured KPI values against targets",
+        "operationId": "score_api_v1_evaluation_score_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRun"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown KPI id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/qa": {
+      "post": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Run a gold question set through the RAG query API",
+        "description": "Measures KPI-05 (answer accuracy), KPI-06 (citation coverage) and KPI-08 (median latency).",
+        "operationId": "run_qa_api_v1_evaluation_qa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QAEvaluationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRun"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown doc_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/runs": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "List saved evaluation runs",
+        "operationId": "list_runs_api_v1_evaluation_runs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRunList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Get one evaluation run",
+        "operationId": "get_run_api_v1_evaluation_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationRun"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/dataset": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Evaluation dataset summary (data/evaluation/)",
+        "operationId": "dataset_api_v1_evaluation_dataset_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Dataset Api V1 Evaluation Dataset Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/suite": {
+      "post": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Run the full evaluation suite (classification, extraction, retrieval, answers, tokens, cost, timing)",
+        "description": "Runs in throw-away folders (your documents and index are untouched) and logs the results to\noutputs/evaluations/suite/<run_id>/. With a real OpenRouter key the answer stage spends tokens:\nuse `limit`, `skip_answers` or `mock_llm` to control that.",
+        "operationId": "suite_api_v1_evaluation_suite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuiteRequest",
+                "default": {
+                  "verified_only": false,
+                  "limit": 0,
+                  "skip_answers": false,
+                  "mock_llm": false,
+                  "k": 5
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Suite Api V1 Evaluation Suite Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/suite/runs": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Evaluation history (outputs/evaluations/history.jsonl)",
+        "operationId": "suite_runs_api_v1_evaluation_suite_runs_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response Suite Runs Api V1 Evaluation Suite Runs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evaluation/suite/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "Evaluation"
+        ],
+        "summary": "Full metrics of one evaluation run",
+        "operationId": "suite_run_api_v1_evaluation_suite_runs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Suite Run Api V1 Evaluation Suite Runs  Run Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/info": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Version, models, storage summary and latest KPI results",
+        "operationId": "info_api_v1_system_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Info Api V1 System Info Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/config": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Effective configuration (API key hidden)",
+        "operationId": "config_api_v1_system_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Config Api V1 System Config Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/storage": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Storage folders, sizes, counts; ?verify=true cross-checks documents and vectors",
+        "operationId": "storage_health_api_v1_system_storage_get",
+        "parameters": [
+          {
+            "name": "verify",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also check documents <-> chunks <-> vectors",
+              "default": false,
+              "title": "Verify"
+            },
+            "description": "Also check documents <-> chunks <-> vectors"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Storage Health Api V1 System Storage Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/demo/scenarios": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Demonstration scenarios (config/demo.yaml)",
+        "operationId": "scenarios_demo_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Scenarios Demo Scenarios Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentStep": {
+        "properties": {
+          "agent": {
+            "type": "string",
+            "title": "Agent",
+            "examples": [
+              "AG-3"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "agent",
+          "name",
+          "seconds",
+          "notes"
+        ],
+        "title": "AgentStep"
+      },
+      "AskRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Question",
+            "examples": [
+              "What medications was the patient discharged on?"
+            ]
+          },
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "document_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Types"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K",
+            "description": "Chunks in the prompt (default CNLP_RAG_TOP_K)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskRequest"
+      },
+      "AskResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "completed | needs_review | failed"
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required"
+          },
+          "review_reason": {
+            "type": "string",
+            "title": "Review Reason"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "evidence_relevance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Relevance",
+            "description": "Question vs cited evidence, 0-1"
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "type": "array",
+            "title": "References"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation"
+          },
+          "llm": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm",
+            "description": "provider, model, usage, latency, cached"
+          },
+          "retrieval_strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Strategy"
+          },
+          "retrieval_attempts": {
+            "type": "integer",
+            "title": "Retrieval Attempts",
+            "default": 0
+          },
+          "generations": {
+            "type": "integer",
+            "title": "Generations",
+            "default": 0
+          },
+          "route": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Route"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "rejected_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Answer",
+            "description": "LLM draft rejected by validation (audit)"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "question",
+          "answer",
+          "status",
+          "review_required",
+          "review_reason",
+          "confidence",
+          "references",
+          "route",
+          "seconds"
+        ],
+        "title": "AskResponse"
+      },
+      "Body_ingest_and_query_api_v1_graph_ingest_and_query_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Question"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "question"
+        ],
+        "title": "Body_ingest_and_query_api_v1_graph_ingest_and_query_post"
+      },
+      "Body_ingest_api_v1_graph_ingest_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_ingest_api_v1_graph_ingest_post"
+      },
+      "Body_upload_documents_api_v1_documents_upload_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "format": "binary",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "TXT, PDF or DOCX files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_upload_documents_api_v1_documents_upload_post"
+      },
+      "CategoryGroupOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "document_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Document Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "document_types"
+        ],
+        "title": "CategoryGroupOut"
+      },
+      "ChunkOut": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id",
+            "examples": [
+              "discharge_summary_001_ab12cd34::c0003"
+            ]
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "chunk_index": {
+            "type": "integer",
+            "title": "Chunk Index"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "page_start": {
+            "type": "integer",
+            "title": "Page Start"
+          },
+          "page_end": {
+            "type": "integer",
+            "title": "Page End"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "n_chars": {
+            "type": "integer",
+            "title": "N Chars"
+          },
+          "n_words": {
+            "type": "integer",
+            "title": "N Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "doc_id",
+          "chunk_index",
+          "text",
+          "char_start",
+          "char_end",
+          "page_start",
+          "page_end",
+          "section",
+          "document_type",
+          "n_chars",
+          "n_words"
+        ],
+        "title": "ChunkOut"
+      },
+      "ChunksResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "chunking": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Chunking"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkOut"
+            },
+            "type": "array",
+            "title": "Chunks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "total",
+          "offset",
+          "limit",
+          "chunking",
+          "chunks"
+        ],
+        "title": "ChunksResponse"
+      },
+      "Citation": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start",
+            "description": "Character offset in the normalised document text"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start",
+            "description": "1-based page where the quote starts"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "section",
+          "start",
+          "end",
+          "quote"
+        ],
+        "title": "Citation"
+      },
+      "ClassificationAlternative": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_type",
+          "confidence"
+        ],
+        "title": "ClassificationAlternative"
+      },
+      "ClassificationOut": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "title": "Document Type",
+            "examples": [
+              "discharge_summary"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method",
+            "examples": [
+              "hybrid"
+            ]
+          },
+          "scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Scores"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ClassificationAlternative"
+            },
+            "type": "array",
+            "title": "Alternatives",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_type",
+          "confidence",
+          "method",
+          "scores",
+          "evidence"
+        ],
+        "title": "ClassificationOut"
+      },
+      "ClassifyRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 20,
+            "title": "Text",
+            "description": "Raw document text to classify (not stored)"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "rules",
+                  "ml",
+                  "hybrid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode",
+            "description": "Override CNLP_CLASSIFIER_MODE"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ClassifyRequest"
+      },
+      "DeleteResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "deleted"
+        ],
+        "title": "DeleteResponse"
+      },
+      "DocumentAnswer": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required"
+          },
+          "review_reason": {
+            "type": "string",
+            "title": "Review Reason"
+          },
+          "retrieval_score": {
+            "type": "number",
+            "title": "Retrieval Score"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/RetrievedPassage"
+            },
+            "type": "array",
+            "title": "Passages",
+            "default": []
+          },
+          "trace": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AgentStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trace"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "document_type",
+          "answer",
+          "citations",
+          "confidence",
+          "review_required",
+          "review_reason",
+          "retrieval_score"
+        ],
+        "title": "DocumentAnswer"
+      },
+      "DocumentDetail": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type",
+            "examples": [
+              "discharge_summary"
+            ]
+          },
+          "type_confidence": {
+            "type": "number",
+            "title": "Type Confidence"
+          },
+          "num_sections": {
+            "type": "integer",
+            "title": "Num Sections"
+          },
+          "num_entities": {
+            "type": "integer",
+            "title": "Num Entities"
+          },
+          "num_characters": {
+            "type": "integer",
+            "title": "Num Characters"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processed",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "processed"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          },
+          "num_pages": {
+            "type": "integer",
+            "title": "Num Pages",
+            "default": 0
+          },
+          "num_chunks": {
+            "type": "integer",
+            "title": "Num Chunks",
+            "default": 0
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group",
+            "examples": [
+              "clinical_care"
+            ]
+          },
+          "extraction_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Method",
+            "examples": [
+              "pymupdf"
+            ]
+          },
+          "checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checksum",
+            "description": "SHA-256 of the uploaded file"
+          },
+          "indexed": {
+            "type": "boolean",
+            "title": "Indexed",
+            "description": "Embedded and stored in the vector index",
+            "default": false
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "entities": {
+            "items": {
+              "$ref": "#/components/schemas/EntityOut"
+            },
+            "type": "array",
+            "title": "Entities"
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata",
+            "default": {}
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStep"
+            },
+            "type": "array",
+            "title": "Trace",
+            "default": []
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Included when include_text=true"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "file_name",
+          "document_type",
+          "type_confidence",
+          "num_sections",
+          "num_entities",
+          "num_characters",
+          "sections",
+          "entities"
+        ],
+        "title": "DocumentDetail"
+      },
+      "DocumentListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentSummary"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "documents"
+        ],
+        "title": "DocumentListResponse"
+      },
+      "DocumentSummary": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type",
+            "examples": [
+              "discharge_summary"
+            ]
+          },
+          "type_confidence": {
+            "type": "number",
+            "title": "Type Confidence"
+          },
+          "num_sections": {
+            "type": "integer",
+            "title": "Num Sections"
+          },
+          "num_entities": {
+            "type": "integer",
+            "title": "Num Entities"
+          },
+          "num_characters": {
+            "type": "integer",
+            "title": "Num Characters"
+          },
+          "uploaded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processed",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "processed"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          },
+          "num_pages": {
+            "type": "integer",
+            "title": "Num Pages",
+            "default": 0
+          },
+          "num_chunks": {
+            "type": "integer",
+            "title": "Num Chunks",
+            "default": 0
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group",
+            "examples": [
+              "clinical_care"
+            ]
+          },
+          "extraction_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extraction Method",
+            "examples": [
+              "pymupdf"
+            ]
+          },
+          "checksum": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checksum",
+            "description": "SHA-256 of the uploaded file"
+          },
+          "indexed": {
+            "type": "boolean",
+            "title": "Indexed",
+            "description": "Embedded and stored in the vector index",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "file_name",
+          "document_type",
+          "type_confidence",
+          "num_sections",
+          "num_entities",
+          "num_characters"
+        ],
+        "title": "DocumentSummary"
+      },
+      "DocumentTypeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "typical_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Typical Sections"
+          },
+          "key_entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Key Entities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "priority",
+          "description",
+          "typical_sections",
+          "key_entities"
+        ],
+        "title": "DocumentTypeOut"
+      },
+      "EntityOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "medication"
+            ]
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "negated": {
+            "type": "boolean",
+            "title": "Negated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "label",
+          "start",
+          "end"
+        ],
+        "title": "EntityOut"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "examples": [
+              "not_found"
+            ]
+          },
+          "detail": {
+            "title": "Detail",
+            "examples": [
+              "Document 'abc' not found"
+            ]
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "EvaluationRun": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "run_name": {
+            "type": "string",
+            "title": "Run Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "scorecard",
+              "qa"
+            ],
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "evaluator": {
+            "type": "string",
+            "title": "Evaluator"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "scorecard": {
+            "items": {
+              "$ref": "#/components/schemas/KPIScore"
+            },
+            "type": "array",
+            "title": "Scorecard"
+          },
+          "summary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Summary"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QAItemResult"
+            },
+            "type": "array",
+            "title": "Items",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "run_name",
+          "kind",
+          "created_at",
+          "evaluator",
+          "metrics",
+          "scorecard",
+          "summary"
+        ],
+        "title": "EvaluationRun"
+      },
+      "EvaluationRunList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationRunSummary"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "runs"
+        ],
+        "title": "EvaluationRunList"
+      },
+      "EvaluationRunSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "run_name": {
+            "type": "string",
+            "title": "Run Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "summary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "run_name",
+          "kind",
+          "created_at",
+          "summary"
+        ],
+        "title": "EvaluationRunSummary"
+      },
+      "GraphAnswer": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required"
+          },
+          "review_reason": {
+            "type": "string",
+            "title": "Review Reason"
+          },
+          "retrieval_score": {
+            "type": "number",
+            "title": "Retrieval Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "document_type",
+          "answer",
+          "citations",
+          "confidence",
+          "review_required",
+          "review_reason",
+          "retrieval_score"
+        ],
+        "title": "GraphAnswer"
+      },
+      "GraphIngestResponse": {
+        "properties": {
+          "received": {
+            "type": "integer",
+            "title": "Received"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/GraphRunResponse"
+            },
+            "type": "array",
+            "title": "Runs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "received",
+          "runs"
+        ],
+        "title": "GraphIngestResponse"
+      },
+      "GraphPassage": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section",
+            "default": ""
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "semantic | keyword | hybrid"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type",
+            "default": ""
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "doc_id",
+          "text",
+          "score",
+          "source"
+        ],
+        "title": "GraphPassage"
+      },
+      "GraphQueryRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Question",
+            "examples": [
+              "What is the HbA1c result?"
+            ]
+          },
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "document_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Types"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K"
+          },
+          "max_documents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "GraphQueryRequest"
+      },
+      "GraphRunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "description": "completed | needs_review | failed"
+          },
+          "route": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Route",
+            "description": "Nodes visited, in order, with their stage"
+          },
+          "trace": {
+            "items": {
+              "$ref": "#/components/schemas/GraphStep"
+            },
+            "type": "array",
+            "title": "Trace"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "type_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Confidence"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "num_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Num Pages"
+          },
+          "num_chunks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Num Chunks"
+          },
+          "num_entities": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Num Entities"
+          },
+          "indexed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexed"
+          },
+          "ingest_checks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingest Checks"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "retrieval_strategy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Strategy"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts",
+            "default": 0
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "best_doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Doc Id"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Citations",
+            "default": []
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "review_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Required"
+          },
+          "review_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Reason"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/GraphAnswer"
+            },
+            "type": "array",
+            "title": "Answers",
+            "default": []
+          },
+          "retrieved": {
+            "items": {
+              "$ref": "#/components/schemas/GraphPassage"
+            },
+            "type": "array",
+            "title": "Retrieved",
+            "default": []
+          },
+          "references": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "References",
+            "default": []
+          },
+          "llm": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm"
+          },
+          "validation_report": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Report"
+          },
+          "rejected_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "mode",
+          "status",
+          "route",
+          "trace",
+          "seconds"
+        ],
+        "title": "GraphRunResponse"
+      },
+      "GraphRunSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mode"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "best_doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Doc Id"
+          },
+          "attempts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempts"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "route": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Route",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id"
+        ],
+        "title": "GraphRunSummary"
+      },
+      "GraphStep": {
+        "properties": {
+          "node": {
+            "type": "string",
+            "title": "Node"
+          },
+          "agent": {
+            "type": "string",
+            "title": "Agent"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "node",
+          "agent",
+          "seconds",
+          "notes"
+        ],
+        "title": "GraphStep"
+      },
+      "GraphStructure": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "mermaid": {
+            "type": "string",
+            "title": "Mermaid"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges",
+          "mermaid",
+          "settings"
+        ],
+        "title": "GraphStructure"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "app_name": {
+            "type": "string",
+            "title": "App Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "uptime_seconds": {
+            "type": "number",
+            "title": "Uptime Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_name",
+          "version",
+          "environment",
+          "timestamp",
+          "uptime_seconds"
+        ],
+        "title": "HealthResponse"
+      },
+      "IndexResult": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "indexed",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "vectors": {
+            "type": "integer",
+            "title": "Vectors"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "status",
+          "vectors",
+          "seconds"
+        ],
+        "title": "IndexResult"
+      },
+      "IndexStats": {
+        "properties": {
+          "embedding": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Embedding"
+          },
+          "store": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Store"
+          },
+          "documents_in_repository": {
+            "type": "integer",
+            "title": "Documents In Repository"
+          },
+          "documents_indexed": {
+            "type": "integer",
+            "title": "Documents Indexed"
+          },
+          "documents_not_indexed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents Not Indexed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "embedding",
+          "store",
+          "documents_in_repository",
+          "documents_indexed",
+          "documents_not_indexed"
+        ],
+        "title": "IndexStats"
+      },
+      "IndexValidationReport": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "validated_at": {
+            "type": "string",
+            "title": "Validated At"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "documents_checked": {
+            "type": "integer",
+            "title": "Documents Checked"
+          },
+          "documents_not_indexed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Documents Not Indexed"
+          },
+          "chunks_expected": {
+            "type": "integer",
+            "title": "Chunks Expected"
+          },
+          "chunks_in_store": {
+            "type": "integer",
+            "title": "Chunks In Store"
+          },
+          "missing_chunks": {
+            "type": "integer",
+            "title": "Missing Chunks"
+          },
+          "unexpected_chunks": {
+            "type": "integer",
+            "title": "Unexpected Chunks"
+          },
+          "text_mismatches": {
+            "type": "integer",
+            "title": "Text Mismatches"
+          },
+          "metadata_mismatches": {
+            "type": "integer",
+            "title": "Metadata Mismatches"
+          },
+          "probes": {
+            "type": "integer",
+            "title": "Probes"
+          },
+          "exact_self_retrieval_at_1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exact Self Retrieval At 1"
+          },
+          "probes_with_identical_vectors": {
+            "type": "integer",
+            "title": "Probes With Identical Vectors",
+            "default": 0
+          },
+          "excerpt_probes": {
+            "type": "integer",
+            "title": "Excerpt Probes"
+          },
+          "excerpt_mrr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excerpt Mrr"
+          },
+          "k": {
+            "type": "integer",
+            "title": "K"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "passed",
+          "validated_at",
+          "embedding_model",
+          "provider",
+          "documents_checked",
+          "documents_not_indexed",
+          "chunks_expected",
+          "chunks_in_store",
+          "missing_chunks",
+          "unexpected_chunks",
+          "text_mismatches",
+          "metadata_mismatches",
+          "probes",
+          "exact_self_retrieval_at_1",
+          "excerpt_probes",
+          "excerpt_mrr",
+          "k",
+          "seconds"
+        ],
+        "title": "IndexValidationReport"
+      },
+      "IndexedDocument": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "num_pages": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Num Pages"
+          },
+          "num_chunks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Num Chunks"
+          },
+          "embedding_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model"
+          },
+          "indexed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id"
+        ],
+        "title": "IndexedDocument"
+      },
+      "KPIDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "higher",
+              "lower"
+            ],
+            "title": "Direction"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "measured_from": {
+            "type": "string",
+            "title": "Measured From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "formula",
+          "target",
+          "direction",
+          "unit",
+          "measured_from"
+        ],
+        "title": "KPIDefinition"
+      },
+      "KPIScore": {
+        "properties": {
+          "kpi_id": {
+            "type": "string",
+            "title": "Kpi Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "target": {
+            "type": "number",
+            "title": "Target"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "met",
+              "not met",
+              "not measured"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kpi_id",
+          "name",
+          "target",
+          "direction",
+          "unit",
+          "status"
+        ],
+        "title": "KPIScore"
+      },
+      "LLMTestResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "latency_seconds": {
+            "type": "number",
+            "title": "Latency Seconds"
+          },
+          "usage": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Usage",
+            "default": {}
+          },
+          "error": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "provider",
+          "model",
+          "latency_seconds"
+        ],
+        "title": "LLMTestResponse"
+      },
+      "PageOut": {
+        "properties": {
+          "page_number": {
+            "type": "integer",
+            "title": "Page Number"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "n_chars": {
+            "type": "integer",
+            "title": "N Chars"
+          },
+          "has_text_layer": {
+            "type": "boolean",
+            "title": "Has Text Layer"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_number",
+          "char_start",
+          "char_end",
+          "n_chars",
+          "has_text_layer"
+        ],
+        "title": "PageOut"
+      },
+      "PagesResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "num_pages": {
+            "type": "integer",
+            "title": "Num Pages"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/PageOut"
+            },
+            "type": "array",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "num_pages",
+          "pages"
+        ],
+        "title": "PagesResponse"
+      },
+      "QAEvaluationRequest": {
+        "properties": {
+          "run_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Run Name",
+            "default": "qa-baseline"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QAItem"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "QAEvaluationRequest"
+      },
+      "QAItem": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Question"
+          },
+          "expected_answer": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Expected Answer",
+            "description": "Text that a correct answer must contain (case-insensitive)"
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id",
+            "description": "Restrict this question to one document"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "expected_answer"
+        ],
+        "title": "QAItem"
+      },
+      "QAItemResult": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "expected_answer": {
+            "type": "string",
+            "title": "Expected Answer"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "best_doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Doc Id"
+          },
+          "correct": {
+            "type": "boolean",
+            "title": "Correct"
+          },
+          "has_citation": {
+            "type": "boolean",
+            "title": "Has Citation"
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "expected_answer",
+          "answer",
+          "best_doc_id",
+          "correct",
+          "has_citation",
+          "review_required",
+          "seconds"
+        ],
+        "title": "QAItemResult"
+      },
+      "QueryRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Question",
+            "examples": [
+              "What medications was the patient discharged on?"
+            ]
+          },
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids",
+            "description": "Limit the search to these documents. Omit to search all documents."
+          },
+          "document_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Types",
+            "description": "Limit the search to these document types, e.g. ['lab_report']."
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K",
+            "description": "Passages retrieved per document"
+          },
+          "max_documents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Documents",
+            "description": "Documents returned"
+          },
+          "include_trace": {
+            "type": "boolean",
+            "title": "Include Trace",
+            "description": "Return per-agent timings",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "QueryRequest"
+      },
+      "QueryResponse": {
+        "properties": {
+          "query_id": {
+            "type": "string",
+            "title": "Query Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "description": "Best answer across the searched documents"
+          },
+          "best_doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Doc Id"
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required"
+          },
+          "documents_searched": {
+            "type": "integer",
+            "title": "Documents Searched"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentAnswer"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "elapsed_seconds": {
+            "type": "number",
+            "title": "Elapsed Seconds"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "graph_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Run Id"
+          },
+          "graph_route": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Graph Route",
+            "default": []
+          },
+          "retrieval_attempts": {
+            "type": "integer",
+            "title": "Retrieval Attempts",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "query_id",
+          "question",
+          "answer",
+          "review_required",
+          "documents_searched",
+          "results",
+          "elapsed_seconds",
+          "engine"
+        ],
+        "title": "QueryResponse"
+      },
+      "ReadinessCheck": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "ok"
+        ],
+        "title": "ReadinessCheck"
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ReadinessCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          },
+          "documents_indexed": {
+            "type": "integer",
+            "title": "Documents Indexed",
+            "description": "Documents available for querying"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checks",
+          "documents_indexed"
+        ],
+        "title": "ReadinessResponse"
+      },
+      "RebuildRequest": {
+        "properties": {
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Re-embed even unchanged documents",
+            "default": false
+          },
+          "reset": {
+            "type": "boolean",
+            "title": "Reset",
+            "description": "Drop the current model's collections first",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "RebuildRequest"
+      },
+      "RebuildResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "indexed": {
+            "type": "integer",
+            "title": "Indexed"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/IndexResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "indexed",
+          "skipped",
+          "failed",
+          "seconds",
+          "results"
+        ],
+        "title": "RebuildResponse"
+      },
+      "RechunkRequest": {
+        "properties": {
+          "chunk_size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20000.0,
+                "minimum": 50.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Size"
+          },
+          "chunk_overlap": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Overlap"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "chars",
+                  "words"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "respect_sections": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respect Sections"
+          }
+        },
+        "type": "object",
+        "title": "RechunkRequest"
+      },
+      "RechunkResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "chunking": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Chunking"
+          },
+          "num_chunks": {
+            "type": "integer",
+            "title": "Num Chunks"
+          },
+          "avg_size": {
+            "type": "number",
+            "title": "Avg Size"
+          },
+          "min_size": {
+            "type": "integer",
+            "title": "Min Size"
+          },
+          "max_size": {
+            "type": "integer",
+            "title": "Max Size"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkOut"
+            },
+            "type": "array",
+            "title": "Preview"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "chunking",
+          "num_chunks",
+          "avg_size",
+          "min_size",
+          "max_size",
+          "preview"
+        ],
+        "title": "RechunkResponse"
+      },
+      "Reference": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "S1"
+            ]
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start",
+            "description": "Offset of the supporting sentence in the document text"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "description": "The sentence in the chunk that supports the answer"
+          },
+          "chunk_pages": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Pages",
+            "description": "Pages covered by the whole retrieved chunk"
+          },
+          "evidence_heading": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Heading",
+            "description": "Heading the supporting sentence sits under"
+          },
+          "cited": {
+            "type": "boolean",
+            "title": "Cited",
+            "description": "True if the answer cites this source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "doc_id",
+          "chunk_id",
+          "score",
+          "char_start",
+          "char_end",
+          "quote",
+          "cited"
+        ],
+        "title": "Reference"
+      },
+      "RetrieveRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Question"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 6
+          },
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "semantic",
+              "keyword",
+              "hybrid"
+            ],
+            "title": "Strategy",
+            "default": "semantic"
+          },
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "document_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Types"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "min_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Min Score",
+            "default": -1.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "RetrieveRequest"
+      },
+      "RetrieveResponse": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "k": {
+            "type": "integer",
+            "title": "K"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "query_embedding_dim": {
+            "type": "integer",
+            "title": "Query Embedding Dim"
+          },
+          "took_ms": {
+            "type": "number",
+            "title": "Took Ms"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "passages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Passages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "strategy",
+          "k",
+          "embedding_model",
+          "query_embedding_dim",
+          "took_ms",
+          "passages"
+        ],
+        "title": "RetrieveResponse"
+      },
+      "RetrievedPassage": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "section",
+          "text",
+          "score"
+        ],
+        "title": "RetrievedPassage"
+      },
+      "ScoreRequest": {
+        "properties": {
+          "run_name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Run Name",
+            "default": "manual-scorecard"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Metrics",
+            "description": "Measured values keyed by KPI id",
+            "examples": [
+              {
+                "KPI-01": 0.99,
+                "KPI-02": 0.87
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "metrics"
+        ],
+        "title": "ScoreRequest"
+      },
+      "SearchHitOut": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "description": "Similarity, higher is better (cosine: 1 - distance)"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "document_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Type"
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "chunk_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chunk Index"
+          },
+          "page_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Start"
+          },
+          "page_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rank",
+          "score",
+          "id",
+          "doc_id",
+          "text"
+        ],
+        "title": "SearchHitOut"
+      },
+      "SearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 2,
+            "title": "Query",
+            "examples": [
+              "patient discharged on blood thinner"
+            ]
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K",
+            "description": "Defaults to CNLP_SEARCH_TOP_K"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "chunks",
+              "documents"
+            ],
+            "title": "Scope",
+            "description": "Search chunks or whole-document cards",
+            "default": "chunks"
+          },
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "document_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Types",
+            "examples": [
+              [
+                "discharge_summary"
+              ]
+            ]
+          },
+          "category_group": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Group",
+            "examples": [
+              "clinical_care"
+            ]
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page",
+            "description": "Only chunks that touch this page"
+          },
+          "min_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": -1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Score",
+            "description": "Drop hits below this similarity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SearchRequest"
+      },
+      "SearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "took_ms": {
+            "type": "number",
+            "title": "Took Ms"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHitOut"
+            },
+            "type": "array",
+            "title": "Hits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "scope",
+          "embedding_model",
+          "provider",
+          "total",
+          "took_ms",
+          "hits"
+        ],
+        "title": "SearchResponse"
+      },
+      "SectionOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start": {
+            "type": "integer",
+            "title": "Start"
+          },
+          "end": {
+            "type": "integer",
+            "title": "End"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "start",
+          "end",
+          "text"
+        ],
+        "title": "SectionOut"
+      },
+      "SuiteRequest": {
+        "properties": {
+          "verified_only": {
+            "type": "boolean",
+            "title": "Verified Only",
+            "description": "Use only labels a person verified",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Limit",
+            "description": "Max questions for the answer stage (0 = all)",
+            "default": 0
+          },
+          "skip_answers": {
+            "type": "boolean",
+            "title": "Skip Answers",
+            "description": "Skip the LLM stage (no tokens)",
+            "default": false
+          },
+          "mock_llm": {
+            "type": "boolean",
+            "title": "Mock Llm",
+            "description": "Simulated OpenRouter (offline, no cost)",
+            "default": false
+          },
+          "k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "K",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "title": "SuiteRequest"
+      },
+      "UploadResponse": {
+        "properties": {
+          "received": {
+            "type": "integer",
+            "title": "Received"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/UploadResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "received",
+          "accepted",
+          "rejected",
+          "results"
+        ],
+        "title": "UploadResponse"
+      },
+      "UploadResult": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "duplicate_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of",
+            "description": "Existing doc_id with identical content"
+          },
+          "graph_run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Run Id",
+            "description": "LangGraph run file: outputs/graph_runs/<id>.json"
+          },
+          "graph_route": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Graph Route",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "file_name",
+          "accepted"
+        ],
+        "title": "UploadResult"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationRequest": {
+        "properties": {
+          "k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "K",
+            "description": "Top-k used for the excerpt retrieval probe",
+            "default": 5
+          },
+          "max_chunks": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Max Chunks",
+            "description": "Sample size for retrieval probes",
+            "default": 300
+          }
+        },
+        "type": "object",
+        "title": "ValidationRequest"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Liveness and readiness checks."
+    },
+    {
+      "name": "Documents",
+      "description": "Upload, list, inspect and delete documents."
+    },
+    {
+      "name": "RAG Query",
+      "description": "Question answering with citations."
+    },
+    {
+      "name": "Semantic Search",
+      "description": "Nearest-neighbour search over the ChromaDB index."
+    },
+    {
+      "name": "Vector Index",
+      "description": "Embedding, indexing, statistics and validation."
+    },
+    {
+      "name": "Clinical RAG Graph",
+      "description": "LangGraph orchestration of the five agents."
+    },
+    {
+      "name": "RAG + LLM",
+      "description": "Answers from Llama 3.3 70B (OpenRouter) with document references."
+    },
+    {
+      "name": "Monitoring",
+      "description": "Token usage, LLM cost, processing time, latency, API metrics."
+    },
+    {
+      "name": "Evaluation",
+      "description": "KPI scorecards and QA evaluation runs."
+    },
+    {
+      "name": "System",
+      "description": "Version, effective configuration (no secrets) and storage health."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+orchestration:
+  direct: Plain Python services call the agents in sequence (CNLP_ORCHESTRATOR=direct)
+  langgraph: >-
+    Clinical RAG graph (backend/graph) - one LangGraph StateGraph with five nodes (intake, extraction,
+    retrieval, answer, validation), a shared TypedDict state and conditional routing (default)
+
+agents:
+  - id: AG-1
+    name: Intake & Classification Agent
+    class_name: IntakeClassificationAgent
+    responsibility: >-
+      Read files, clean text, chunk with page references, classify document type.
+      Implemented as AG-1.1 TextExtractionChunkingAgent and AG-1.2 DocumentClassificationAgent.
+    inputs: [file_path]
+    outputs: [raw_text, pages, chunks, document_type, type_confidence, classification]
+    tools: [PyMuPDF, python-docx, text cleaner, configurable chunker, rules + TF-IDF/LogReg hybrid classifier]
+
+  - id: AG-2
+    name: Section & Entity Extraction Agent
+    class_name: ExtractionAgent
+    responsibility: Detect sections and extract clinical entities with negation.
+    inputs: [raw_text, document_type]
+    outputs: [sections, entities]
+    tools: [regex rules, spaCy/scispaCy, negspacy, LLM extraction]
+
+  - id: AG-3
+    name: Retrieval Agent
+    class_name: RetrievalAgent
+    responsibility: >-
+      Embed and index chunks, then retrieve passages for a question.
+      Indexing is AG-3.1 EmbeddingIndexingAgent; querying is the ClinicalRetrievalAgent
+      (question embedding, top-K semantic retrieval in ChromaDB, keyword/hybrid fallback).
+    inputs: [chunks, question]
+    outputs: [vector index, retrieved_chunks]
+    tools: [Sentence Transformers, ChromaDB (persistent files), keyword baseline]
+
+  - id: AG-4
+    name: Question Answering Agent
+    class_name: QuestionAnsweringAgent
+    responsibility: >-
+      Compose an answer from retrieved passages with citations. LLM mode: AnswerGenerationValidationAgent
+      prompts Llama 3.3 70B Instruct (OpenRouter) with numbered sources and attaches document references.
+    inputs: [question, retrieved_chunks, entities]
+    outputs: [answer, citations]
+    tools: [extractive baseline, Llama 3.3 70B Instruct via OpenRouter, prompt templates (config/prompts.yaml)]
+
+  - id: AG-5
+    name: Validation & Review Agent
+    class_name: ValidationAgent
+    responsibility: Check grounding and confidence; decide if human review is needed.
+    inputs: [answer, citations, retrieved_chunks]
+    outputs: [confidence, review_required, review_reason]
+    tools: [citation and number checks, sentence support, regenerate-once policy, confidence thresholds]

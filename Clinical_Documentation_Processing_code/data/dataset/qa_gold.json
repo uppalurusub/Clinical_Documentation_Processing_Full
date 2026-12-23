@@ -1,0 +1,398 @@
+[
+  {
+    "file": "clinical_report/clinical_report_001.pdf",
+    "document_type": "clinical_report",
+    "question": "What was the blood pressure?",
+    "expected_answer": "169/92"
+  },
+  {
+    "file": "clinical_report/clinical_report_002.pdf",
+    "document_type": "clinical_report",
+    "question": "What was the blood pressure?",
+    "expected_answer": "161/75"
+  },
+  {
+    "file": "clinical_report/clinical_report_003.pdf",
+    "document_type": "clinical_report",
+    "question": "What was the blood pressure?",
+    "expected_answer": "145/73"
+  },
+  {
+    "file": "clinical_report/clinical_report_004.pdf",
+    "document_type": "clinical_report",
+    "question": "What was the blood pressure?",
+    "expected_answer": "148/65"
+  },
+  {
+    "file": "clinical_report/clinical_report_005.pdf",
+    "document_type": "clinical_report",
+    "question": "What was the blood pressure?",
+    "expected_answer": "152/83"
+  },
+  {
+    "file": "clinical_report/clinical_report_006.pdf",
+    "document_type": "clinical_report",
+    "question": "What was the blood pressure?",
+    "expected_answer": "167/85"
+  },
+  {
+    "file": "lab_report/lab_report_001.pdf",
+    "document_type": "lab_report",
+    "question": "What is the Creatinine result?",
+    "expected_answer": "1.4"
+  },
+  {
+    "file": "lab_report/lab_report_002.pdf",
+    "document_type": "lab_report",
+    "question": "What is the Platelets result?",
+    "expected_answer": "123"
+  },
+  {
+    "file": "lab_report/lab_report_003.pdf",
+    "document_type": "lab_report",
+    "question": "What is the Hemoglobin result?",
+    "expected_answer": "16.3"
+  },
+  {
+    "file": "lab_report/lab_report_004.pdf",
+    "document_type": "lab_report",
+    "question": "What is the Glucose result?",
+    "expected_answer": "78"
+  },
+  {
+    "file": "lab_report/lab_report_005.pdf",
+    "document_type": "lab_report",
+    "question": "What is the LDL result?",
+    "expected_answer": "182"
+  },
+  {
+    "file": "lab_report/lab_report_006.pdf",
+    "document_type": "lab_report",
+    "question": "What is the Platelets result?",
+    "expected_answer": "314"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_001.pdf",
+    "document_type": "discharge_summary",
+    "question": "What medications was the patient discharged on?",
+    "expected_answer": "Omeprazole"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_001.pdf",
+    "document_type": "discharge_summary",
+    "question": "When is the follow-up?",
+    "expected_answer": "2025-12-19"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_001.pdf",
+    "document_type": "discharge_summary",
+    "question": "What was the discharge date?",
+    "expected_answer": "2025-12-03"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_002.pdf",
+    "document_type": "discharge_summary",
+    "question": "What medications was the patient discharged on?",
+    "expected_answer": "Nitrofurantoin"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_002.pdf",
+    "document_type": "discharge_summary",
+    "question": "When is the follow-up?",
+    "expected_answer": "2025-03-09"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_002.pdf",
+    "document_type": "discharge_summary",
+    "question": "What was the discharge date?",
+    "expected_answer": "2025-02-28"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_003.pdf",
+    "document_type": "discharge_summary",
+    "question": "What medications was the patient discharged on?",
+    "expected_answer": "Levothyroxine"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_003.pdf",
+    "document_type": "discharge_summary",
+    "question": "When is the follow-up?",
+    "expected_answer": "2025-08-03"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_003.pdf",
+    "document_type": "discharge_summary",
+    "question": "What was the discharge date?",
+    "expected_answer": "2025-07-22"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_004.pdf",
+    "document_type": "discharge_summary",
+    "question": "What medications was the patient discharged on?",
+    "expected_answer": "Furosemide"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_004.pdf",
+    "document_type": "discharge_summary",
+    "question": "When is the follow-up?",
+    "expected_answer": "2025-05-16"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_004.pdf",
+    "document_type": "discharge_summary",
+    "question": "What was the discharge date?",
+    "expected_answer": "2025-05-09"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_005.pdf",
+    "document_type": "discharge_summary",
+    "question": "What medications was the patient discharged on?",
+    "expected_answer": "Metformin"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_005.pdf",
+    "document_type": "discharge_summary",
+    "question": "When is the follow-up?",
+    "expected_answer": "2026-08-15"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_005.pdf",
+    "document_type": "discharge_summary",
+    "question": "What was the discharge date?",
+    "expected_answer": "2026-07-31"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_006.pdf",
+    "document_type": "discharge_summary",
+    "question": "What medications was the patient discharged on?",
+    "expected_answer": "Ferrous sulfate"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_006.pdf",
+    "document_type": "discharge_summary",
+    "question": "When is the follow-up?",
+    "expected_answer": "2026-07-18"
+  },
+  {
+    "file": "discharge_summary/discharge_summary_006.pdf",
+    "document_type": "discharge_summary",
+    "question": "What was the discharge date?",
+    "expected_answer": "2026-07-06"
+  },
+  {
+    "file": "prescription/prescription_001.pdf",
+    "document_type": "prescription",
+    "question": "What dose of Amoxicillin is prescribed?",
+    "expected_answer": "500 mg"
+  },
+  {
+    "file": "prescription/prescription_002.pdf",
+    "document_type": "prescription",
+    "question": "What dose of Nitrofurantoin is prescribed?",
+    "expected_answer": "100 mg"
+  },
+  {
+    "file": "prescription/prescription_003.pdf",
+    "document_type": "prescription",
+    "question": "What dose of Amoxicillin is prescribed?",
+    "expected_answer": "500 mg"
+  },
+  {
+    "file": "prescription/prescription_004.pdf",
+    "document_type": "prescription",
+    "question": "What dose of Levothyroxine is prescribed?",
+    "expected_answer": "50 mcg"
+  },
+  {
+    "file": "prescription/prescription_005.pdf",
+    "document_type": "prescription",
+    "question": "What dose of Nitrofurantoin is prescribed?",
+    "expected_answer": "100 mg"
+  },
+  {
+    "file": "prescription/prescription_006.pdf",
+    "document_type": "prescription",
+    "question": "What dose of Levothyroxine is prescribed?",
+    "expected_answer": "50 mcg"
+  },
+  {
+    "file": "medical_history/medical_history_001.pdf",
+    "document_type": "medical_history",
+    "question": "What are the allergies?",
+    "expected_answer": "Latex"
+  },
+  {
+    "file": "medical_history/medical_history_002.pdf",
+    "document_type": "medical_history",
+    "question": "What are the allergies?",
+    "expected_answer": "Penicillin"
+  },
+  {
+    "file": "medical_history/medical_history_003.pdf",
+    "document_type": "medical_history",
+    "question": "What are the allergies?",
+    "expected_answer": "Penicillin"
+  },
+  {
+    "file": "medical_history/medical_history_004.pdf",
+    "document_type": "medical_history",
+    "question": "What are the allergies?",
+    "expected_answer": "Penicillin"
+  },
+  {
+    "file": "medical_history/medical_history_005.pdf",
+    "document_type": "medical_history",
+    "question": "What are the allergies?",
+    "expected_answer": "Latex"
+  },
+  {
+    "file": "medical_history/medical_history_006.pdf",
+    "document_type": "medical_history",
+    "question": "What are the allergies?",
+    "expected_answer": "Penicillin"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_001.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "What eGFR excludes a participant?",
+    "expected_answer": "60"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_001.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "How many participants are planned?",
+    "expected_answer": "120"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_002.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "What eGFR excludes a participant?",
+    "expected_answer": "30"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_002.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "How many participants are planned?",
+    "expected_answer": "900"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_003.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "What eGFR excludes a participant?",
+    "expected_answer": "45"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_003.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "How many participants are planned?",
+    "expected_answer": "120"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_004.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "What eGFR excludes a participant?",
+    "expected_answer": "30"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_004.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "How many participants are planned?",
+    "expected_answer": "480"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_005.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "What eGFR excludes a participant?",
+    "expected_answer": "30"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_005.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "How many participants are planned?",
+    "expected_answer": "900"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_006.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "What eGFR excludes a participant?",
+    "expected_answer": "30"
+  },
+  {
+    "file": "clinical_trial_protocol/clinical_trial_protocol_006.pdf",
+    "document_type": "clinical_trial_protocol",
+    "question": "How many participants are planned?",
+    "expected_answer": "480"
+  },
+  {
+    "file": "case_report_form/case_report_form_001.pdf",
+    "document_type": "case_report_form",
+    "question": "Which visit is this?",
+    "expected_answer": "Visit 2"
+  },
+  {
+    "file": "case_report_form/case_report_form_002.pdf",
+    "document_type": "case_report_form",
+    "question": "Which visit is this?",
+    "expected_answer": "Visit 6"
+  },
+  {
+    "file": "case_report_form/case_report_form_003.pdf",
+    "document_type": "case_report_form",
+    "question": "Which visit is this?",
+    "expected_answer": "Visit 6"
+  },
+  {
+    "file": "case_report_form/case_report_form_004.pdf",
+    "document_type": "case_report_form",
+    "question": "Which visit is this?",
+    "expected_answer": "Visit 5"
+  },
+  {
+    "file": "case_report_form/case_report_form_005.pdf",
+    "document_type": "case_report_form",
+    "question": "Which visit is this?",
+    "expected_answer": "Visit 6"
+  },
+  {
+    "file": "case_report_form/case_report_form_006.pdf",
+    "document_type": "case_report_form",
+    "question": "Which visit is this?",
+    "expected_answer": "Visit 6"
+  },
+  {
+    "file": "imaging_report/imaging_report_001.pdf",
+    "document_type": "imaging_report",
+    "question": "What is the impression?",
+    "expected_answer": "11 mm"
+  },
+  {
+    "file": "imaging_report/imaging_report_002.pdf",
+    "document_type": "imaging_report",
+    "question": "What is the impression?",
+    "expected_answer": "9 mm"
+  },
+  {
+    "file": "imaging_report/imaging_report_003.pdf",
+    "document_type": "imaging_report",
+    "question": "What is the impression?",
+    "expected_answer": "20 mm"
+  },
+  {
+    "file": "imaging_report/imaging_report_004.pdf",
+    "document_type": "imaging_report",
+    "question": "What is the impression?",
+    "expected_answer": "17 mm"
+  },
+  {
+    "file": "imaging_report/imaging_report_005.pdf",
+    "document_type": "imaging_report",
+    "question": "What is the impression?",
+    "expected_answer": "22 mm"
+  },
+  {
+    "file": "imaging_report/imaging_report_006.pdf",
+    "document_type": "imaging_report",
+    "question": "What is the impression?",
+    "expected_answer": "16 mm"
+  }
+]

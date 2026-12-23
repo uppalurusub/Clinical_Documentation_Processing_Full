@@ -1,0 +1,43 @@
+# Clinical abbreviations: used to expand questions before retrieval and to normalise terms when
+# scoring evidence (so "blood pressure" in a question matches "BP 145/73" in a document).
+# Keys are matched case-insensitively as whole words. Add your own.
+
+abbreviations:
+  bp: blood pressure
+  hr: heart rate
+  rr: respiratory rate
+  spo2: oxygen saturation
+  temp: temperature
+  hba1c: glycated haemoglobin
+  egfr: kidney function
+  wbc: white blood cell count
+  ldl: ldl cholesterol
+  hdl: hdl cholesterol
+  ct: computed tomography
+  mri: magnetic resonance imaging
+  cxr: chest x-ray
+  bid: twice daily
+  tid: three times daily
+  qid: four times daily
+  od: once daily
+  prn: as needed
+  po: by mouth
+  copd: chronic obstructive pulmonary disease
+  chf: congestive heart failure
+  ckd: chronic kidney disease
+  uti: urinary tract infection
+  af: atrial fibrillation
+  dm: diabetes mellitus
+  htn: hypertension
+  sob: shortness of breath
+  pmh: past medical history
+  hpi: history of present illness
+  crf: case report form
+  ae: adverse event
+
+# Words that say what kind of answer is wanted but are rarely written in the document itself.
+# They are ignored when measuring how much of a question the evidence covers.
+generic_question_words: [what, which, who, when, where, how, many, much, list, all, give, tell, show,
+  result, results, value, values, level, levels, dose, doses, dosage, planned, number, patient, patients,
+  record, document, documents, report, mentioned, stated, listed, prescribed, recorded, performed, current,
+  primary, main, principal, sample, specimen, lab, laboratory]

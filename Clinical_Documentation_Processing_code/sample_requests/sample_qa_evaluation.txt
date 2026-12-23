@@ -1,0 +1,46 @@
+
+Sample 1 – single question
+
+{
+  "run_name": "qa-smoke",
+  "items": [
+    {
+      "question": "What is the Creatinine result?",
+      "expected_answer": "1.4",
+      "doc_id": "lab_report_001_ccf64fc8"
+    }
+  ]
+}
+
+Sample 2 – baseline across all 8 document types
+
+{
+  "run_name": "qa-baseline",
+  "items": [
+    { "question": "What was the blood pressure?",                    "expected_answer": "169/92",     "doc_id": "clinical_report_001_8833cc19" },
+    { "question": "What is the Creatinine result?",                  "expected_answer": "1.4",        "doc_id": "lab_report_001_ccf64fc8" },
+    { "question": "What medications was the patient discharged on?", "expected_answer": "Omeprazole", "doc_id": "discharge_summary_001_05ce272e" },
+    { "question": "What was the discharge date?",                    "expected_answer": "2025-12-03", "doc_id": "discharge_summary_001_05ce272e" },
+    { "question": "When is the follow-up?",                          "expected_answer": "2025-12-19", "doc_id": "discharge_summary_001_05ce272e" },
+    { "question": "What dose of Amoxicillin is prescribed?",         "expected_answer": "500 mg",     "doc_id": "prescription_001_f0057411" },
+    { "question": "What are the allergies?",                         "expected_answer": "Latex",      "doc_id": "medical_history_001_xxxxxxxx" },
+    { "question": "What eGFR excludes a participant?",               "expected_answer": "60",         "doc_id": "clinical_trial_protocol_001_xxxxxxxx" },
+    { "question": "How many participants are planned?",              "expected_answer": "120",        "doc_id": "clinical_trial_protocol_001_xxxxxxxx" },
+    { "question": "Which visit is this?",                            "expected_answer": "Visit 2",    "doc_id": "case_report_form_001_84758327" },
+    { "question": "What is the impression?",                         "expected_answer": "11 mm",      "doc_id": "imaging_report_001_8222fad2" }
+  ]
+}
+
+
+Sample 3 – questions across all documents, and one the documents can't answer
+
+{
+  "run_name": "qa-collection-and-unanswerable",
+  "items": [
+    { "question": "Which study has an eGFR exclusion criterion?", "expected_answer": "eGFR below" },
+    { "question": "What is the subject's home address?",
+      "expected_answer": "do not contain enough information",
+      "doc_id": "case_report_form_001_84758327" }
+  ]
+}
+

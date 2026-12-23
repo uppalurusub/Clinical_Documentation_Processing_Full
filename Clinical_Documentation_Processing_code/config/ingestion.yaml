@@ -1,0 +1,71 @@
+# Ingestion pipeline: categories, classification rules and text cleaning.
+# Runtime knobs (chunk size, overlap, PDF page limit, classifier mode) are environment
+# variables - see .env.example (CNLP_CHUNK_SIZE, CNLP_CHUNK_OVERLAP, ...).
+
+category_groups:
+  clinical_care:
+    name: Clinical care
+    description: Documents produced while treating a patient.
+    document_types: [clinical_report, discharge_summary, prescription, medical_history]
+  diagnostics:
+    name: Diagnostics
+    description: Test and imaging results.
+    document_types: [lab_report, imaging_report]
+  clinical_research:
+    name: Clinical research
+    description: Study design and study data capture.
+    document_types: [clinical_trial_protocol, case_report_form]
+
+classification:
+  title_lines: 8              # how many first lines count as the "title zone"
+  weights:
+    title: 6.0                # title regex matched in the title zone
+    section_header: 2.0       # typical section name found at the start of a line
+    keyword: 1.0              # keyword from document_types.yaml found anywhere
+    pattern: 0.75             # type-specific regex, per match (capped)
+  pattern_cap: 4              # max matches counted per pattern
+  min_score: 3.0              # below this the document is "unknown"
+  min_confidence: 0.35        # share of total score; below this -> "unknown"
+
+  rules:
+    clinical_report:
+      title: ['progress note', 'consultation note', 'clinic(al)? (note|report|visit)', 'outpatient (note|visit)']
+      patterns: ['\bassessment\s*(and|&)\s*plan\b', '\breview of systems\b', '\bchief complaint\b', '\bvital signs?\b']
+    lab_report:
+      title: ['lab(oratory)? (report|results?)', 'pathology', 'clinical chemistry', 'haematology|hematology']
+      patterns: ['\d+(\.\d+)?\s*(mg/dL|g/dL|mmol/L|U/L|x10\^9/L|mL/min)', '\breference (range|interval)\b', '\b(HIGH|LOW|H|L)\s*$']
+    discharge_summary:
+      title: ['discharge summary', 'hospital discharge']
+      patterns: ['\badmission date\b', '\bdischarge date\b', '\bhospital course\b', '\bdischarge (medications|instructions|condition)\b']
+    prescription:
+      title: ['prescription', '^rx\b', 'medication order']
+      patterns: ['\b\d+\s?(mg|mcg)\b.*\b(tablet|capsule|oral|po)\b', '\brefills?\s*:', '\bsig\s*:', '\bdispense\s*:']
+    medical_history:
+      title: ['medical history', 'patient history', 'history (and|&) physical', 'health history']
+      patterns: ['\bfamily history\b', '\bsocial history\b', '\bsurgical history\b', '\ballerg(y|ies)\s*:']
+    clinical_trial_protocol:
+      title: ['protocol', 'study synopsis', 'clinical (trial|study)']
+      patterns: ['\bphase\s+(i{1,3}|iv|[1-4])\b', '\brandomi[sz]ed\b', '\b(primary|secondary) endpoint', '\b(inclusion|exclusion) criteria\b']
+    case_report_form:
+      title: ['case report form', '\bcrf\b']
+      patterns: ['\bsubject (id|number)\b', '\[\s*[xX ]?\s*\]', '\bvisit\s*\d+\b', '\binvestigator (signature|initials)\b']
+    imaging_report:
+      title: ['radiology', 'imaging report', '\b(ct|mri|x-?ray|ultrasound|pet)\b.*(report|scan|chest|abdomen|brain)']
+      patterns: ['\bimpression\s*:', '\btechnique\s*:', '\bcomparison\s*:', '\b(contrast|axial|sagittal|coronal)\b']
+
+cleaning:
+  unicode_normalize: true         # NFKC: ligatures, full-width chars, odd spaces
+  strip_control_chars: true
+  remove_headers_footers: true    # lines repeated on many pages (hospital banner, disclaimers)
+  header_footer_min_pages: 2
+  header_footer_page_ratio: 0.6   # line must appear on >= 60% of pages
+  header_footer_zone_lines: 3     # ...within the first/last 3 lines of each page (body text is never touched)
+  remove_page_numbers: true       # "Page 2 of 5", "- 3 -", "2/5"
+  dehyphenate: true               # "hyper-\ntension" -> "hypertension"
+  normalize_bullets: true         # •, ▪, –  -> "- "
+  collapse_whitespace: true
+  min_chars_text_layer: 20        # pages with fewer chars are flagged as having no text layer
+  boilerplate_patterns:           # lines always removed, even on single-page documents
+    - '^synthetic general hospital\b.*$'
+    - '^confidential\s*-\s*for clinical use only\s*$'
+

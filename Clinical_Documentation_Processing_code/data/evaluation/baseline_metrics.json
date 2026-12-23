@@ -1,0 +1,426 @@
+{
+  "run_id": "eval_20261216064756_239814",
+  "at": "2026-12-16T06:48:08.361458+00:00",
+  "options": {
+    "verified_only": false,
+    "limit": 0,
+    "skip_answers": false,
+    "mock_llm": true,
+    "k": 5
+  },
+  "llm": {
+    "provider": "openrouter",
+    "model": "meta-llama/llama-3.3-70b-instruct",
+    "base_url": "https://openrouter.ai/api/v1/",
+    "max_retries": 3
+  },
+  "embedding": {
+    "provider": "hashing",
+    "model": "hashing-1024",
+    "dim": 1024,
+    "max_tokens": null,
+    "query_prefix": "",
+    "document_prefix": "",
+    "fingerprint": "hashing:hashing-1024:1024"
+  },
+  "dataset": {
+    "documents": 48,
+    "questions": 186,
+    "entities": 180,
+    "entity_types": {
+      "date": 57,
+      "vital_sign": 6,
+      "lab_value": 43,
+      "medication": 38,
+      "diagnosis": 36
+    },
+    "question_types": {
+      "lookup": 102,
+      "unanswerable": 48,
+      "numeric": 12,
+      "date": 12,
+      "list": 12
+    },
+    "status_documents": {
+      "auto_checked": 48
+    },
+    "status_entities": {
+      "auto_checked": 180
+    },
+    "status_questions": {
+      "auto_checked": 186
+    }
+  },
+  "classification": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "per_class": {
+      "case_report_form": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "clinical_report": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "clinical_trial_protocol": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "discharge_summary": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "imaging_report": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "lab_report": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "medical_history": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      },
+      "prescription": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 6,
+        "fp": 0,
+        "fn": 0,
+        "support": 6
+      }
+    },
+    "confusion": {
+      "case_report_form": {
+        "case_report_form": 6
+      },
+      "clinical_report": {
+        "clinical_report": 6
+      },
+      "clinical_trial_protocol": {
+        "clinical_trial_protocol": 6
+      },
+      "discharge_summary": {
+        "discharge_summary": 6
+      },
+      "imaging_report": {
+        "imaging_report": 6
+      },
+      "lab_report": {
+        "lab_report": 6
+      },
+      "medical_history": {
+        "medical_history": 6
+      },
+      "prescription": {
+        "prescription": 6
+      }
+    },
+    "n": 48,
+    "untitled_accuracy": 1.0,
+    "group_accuracy": 1.0,
+    "unknown_rate": 0.0
+  },
+  "extraction": {
+    "per_type": {
+      "date": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 57,
+        "fp": 0,
+        "fn": 0
+      },
+      "diagnosis": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 36
+      },
+      "lab_value": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 43,
+        "fp": 0,
+        "fn": 0
+      },
+      "medication": {
+        "precision": 0.6111,
+        "recall": 0.8684,
+        "f1": 0.7174,
+        "tp": 33,
+        "fp": 21,
+        "fn": 5
+      },
+      "vital_sign": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 6
+      }
+    },
+    "micro_supported_types": {
+      "precision": 0.8636,
+      "recall": 0.9638,
+      "f1": 0.911,
+      "tp": 133,
+      "fp": 21,
+      "fn": 5
+    },
+    "micro_all_types": {
+      "precision": 0.8636,
+      "recall": 0.7389,
+      "f1": 0.7964,
+      "tp": 133,
+      "fp": 21,
+      "fn": 47
+    },
+    "supported_types": [
+      "date",
+      "lab_value",
+      "medication"
+    ],
+    "section_recall": 0.9184
+  },
+  "retrieval": {
+    "semantic/in_document": {
+      "precision@1": 0.8623,
+      "recall@1": 0.8273,
+      "hit@1": 0.8623,
+      "precision@3": 0.3333,
+      "recall@3": 0.9263,
+      "hit@3": 0.942,
+      "precision@5": 0.213,
+      "recall@5": 0.9783,
+      "hit@5": 0.9855,
+      "mrr": 0.9079,
+      "ndcg@5": 0.92
+    },
+    "semantic/corpus": {
+      "precision@1": 0.0652,
+      "recall@1": 0.0604,
+      "hit@1": 0.0652,
+      "precision@3": 0.0628,
+      "recall@3": 0.1751,
+      "hit@3": 0.1884,
+      "precision@5": 0.0594,
+      "recall@5": 0.2766,
+      "hit@5": 0.2971,
+      "mrr": 0.1421,
+      "ndcg@5": 0.1703
+    },
+    "hybrid/in_document": {
+      "precision@1": 0.8623,
+      "recall@1": 0.8273,
+      "hit@1": 0.8623,
+      "precision@3": 0.314,
+      "recall@3": 0.8829,
+      "hit@3": 0.913,
+      "precision@5": 0.2,
+      "recall@5": 0.9263,
+      "hit@5": 0.942,
+      "mrr": 0.885,
+      "ndcg@5": 0.8835
+    },
+    "hybrid/corpus": {
+      "precision@1": 0.0652,
+      "recall@1": 0.0604,
+      "hit@1": 0.0652,
+      "precision@3": 0.0435,
+      "recall@3": 0.1208,
+      "hit@3": 0.1304,
+      "precision@5": 0.0391,
+      "recall@5": 0.1824,
+      "hit@5": 0.1957,
+      "mrr": 0.1012,
+      "ndcg@5": 0.1172
+    },
+    "questions_judged": 138,
+    "questions_skipped": 0,
+    "k": 5
+  },
+  "answers": {
+    "questions": 186,
+    "answerable": 138,
+    "unanswerable": 48,
+    "accuracy_answerable": 0.8913,
+    "mean_score": 0.9275,
+    "mean_token_f1": 0.4158,
+    "mean_relevance": 0.2041,
+    "abstention_accuracy": 0.2083,
+    "unanswerable_flagged_or_abstained": 0.875,
+    "groundedness": 1.0,
+    "citation_coverage": 1.0,
+    "citation_target_doc": 1.0,
+    "citation_label_page": 0.9928,
+    "hallucination_rate": 0.0,
+    "review_rate": 0.2754,
+    "wrong_flagged": "7/15",
+    "flag_precision": 0.1842,
+    "by_type": {
+      "date": 1.0,
+      "list": 0.3333,
+      "lookup": 0.9314,
+      "numeric": 1.0,
+      "unanswerable": 0.2083
+    }
+  },
+  "kpis": [
+    {
+      "kpi_id": "KPI-01",
+      "name": "Ingestion success rate",
+      "target": 0.98,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 1.0,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-02",
+      "name": "Classification macro F1",
+      "target": 0.9,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 1.0,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-03",
+      "name": "Entity extraction F1",
+      "target": 0.8,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 0.911,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-04",
+      "name": "Retrieval Recall@5",
+      "target": 0.85,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 0.9783,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-05",
+      "name": "QA answer accuracy",
+      "target": 0.8,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 0.8913,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-06",
+      "name": "Citation coverage",
+      "target": 0.95,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 1.0,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-07",
+      "name": "Hallucination rate",
+      "target": 0.05,
+      "direction": "lower",
+      "unit": "ratio",
+      "measured": 0.0,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-08",
+      "name": "End-to-end latency per document",
+      "target": 30,
+      "direction": "lower",
+      "unit": "seconds",
+      "measured": 0.0314,
+      "status": "met"
+    },
+    {
+      "kpi_id": "KPI-09",
+      "name": "Review time saved",
+      "target": 0.5,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": null,
+      "status": "not measured"
+    },
+    {
+      "kpi_id": "KPI-10",
+      "name": "Human-review flag precision",
+      "target": 0.7,
+      "direction": "higher",
+      "unit": "ratio",
+      "measured": 0.1842,
+      "status": "not met"
+    }
+  ],
+  "kpi_summary": {
+    "met": 8,
+    "not met": 1,
+    "not measured": 1
+  },
+  "tokens_and_cost": {
+    "totals": {
+      "calls": 270,
+      "billable_calls": 270,
+      "cached_calls": 0,
+      "prompt_tokens": 107369,
+      "completion_tokens": 3003,
+      "total_tokens": 110372,
+      "tokens_saved_by_cache": 0,
+      "cost": 0.011698,
+      "cost_high": 0.06572,
+      "actual_cost_calls": 0,
+      "avg_prompt_tokens": 397.7,
+      "avg_completion_tokens": 11.1,
+      "avg_latency": 0.001
+    }
+  },
+  "note": "Evaluation of the system as delivered before testing and optimization (no defect fixes), offline: hashing embedder + simulated OpenRouter. Used as the 'before' column of the evaluation report."
+}

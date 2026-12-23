@@ -1,0 +1,68 @@
+# Embedding model selection.
+# The active model is set by CNLP_EMBEDDING_MODEL (default below). Compare the candidates
+# on your machine with:  python -m backend.vectorstore.select_model
+# Sizes and limits are approximate; check each model card before production use.
+
+default: sentence-transformers/all-MiniLM-L6-v2
+
+selection_criteria:
+  - Retrieval quality on clinical text (Recall@5 / MRR on data/dataset/qa_gold.json)
+  - Runs on a laptop CPU (no GPU assumed)
+  - Max sequence length >= chunk size in tokens (800 chars is roughly 150-200 tokens)
+  - Small download and memory footprint for a local, file-based deployment
+  - Permissive licence
+
+candidates:
+  - id: sentence-transformers/all-MiniLM-L6-v2
+    dim: 384
+    max_tokens: 256
+    approx_size_mb: 90
+    domain: general
+    query_prefix: ""
+    document_prefix: ""
+    why: Default. Fast on CPU, small, widely used baseline; good starting point for a local pipeline.
+
+  - id: BAAI/bge-small-en-v1.5
+    dim: 384
+    max_tokens: 512
+    approx_size_mb: 130
+    domain: general retrieval
+    query_prefix: "Represent this sentence for searching relevant passages: "
+    document_prefix: ""
+    why: Strong small retrieval model; longer context than MiniLM at similar speed.
+
+  - id: intfloat/e5-small-v2
+    dim: 384
+    max_tokens: 512
+    approx_size_mb: 130
+    domain: general retrieval
+    query_prefix: "query: "
+    document_prefix: "passage: "
+    why: Asymmetric query/passage training; needs the prefixes above.
+
+  - id: NeuML/pubmedbert-base-embeddings
+    dim: 768
+    max_tokens: 512
+    approx_size_mb: 440
+    domain: biomedical
+    query_prefix: ""
+    document_prefix: ""
+    why: Biomedical vocabulary (PubMed); better on clinical terms and abbreviations, slower on CPU.
+
+  - id: pritamdeka/S-PubMedBert-MS-MARCO
+    dim: 768
+    max_tokens: 512
+    approx_size_mb: 440
+    domain: biomedical retrieval
+    query_prefix: ""
+    document_prefix: ""
+    why: PubMedBERT tuned for question-to-passage retrieval.
+
+  - id: hashing
+    dim: 1024
+    max_tokens: null
+    approx_size_mb: 0
+    domain: lexical (not semantic)
+    query_prefix: ""
+    document_prefix: ""
+    why: Offline fallback with no download. Word n-gram hashing; useful for tests, not a semantic model.

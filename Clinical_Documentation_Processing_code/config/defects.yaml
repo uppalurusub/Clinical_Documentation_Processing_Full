@@ -1,0 +1,282 @@
+# Defect register - source for docs/25_defect_resolution_report.md (python -m backend.testing.system_test)
+# status: fixed | mitigated | known_limitation
+# verified_by: pytest node ids that must pass for the fix to count as verified
+
+defects:
+  - id: D-01
+    title: Medication pattern matches lab values
+    severity: major
+    component: AG-2 extraction (backend/agents/extraction_agent.py)
+    found_by: evaluation suite (21 medication false positives)
+    description: '"Creatinine 1.4 mg/dL" and "Hemoglobin 12.9 g/dL" were extracted as medications with doses.'
+    root_cause: The dose unit "mg"/"g" matched the start of "mg/dL"/"g/dL"; nothing stopped the match at a "/".
+    fix: Dose unit must not be followed by "/" or a letter (negative lookahead).
+    verified_by: [tests/unit/test_agents.py::test_extraction_medications_not_lab_values]
+    status: fixed
+
+  - id: D-02
+    title: Two-word drug names missed
+    severity: minor
+    component: AG-2 extraction
+    found_by: evaluation suite (5 medication false negatives)
+    description: '"Ferrous sulfate 200 mg" was not extracted.'
+    root_cause: The name pattern required every word to start with a capital letter.
+    fix: Allow a common salt/form word (sulfate, sodium, hydrochloride, ...) as the second word.
+    verified_by: [tests/unit/test_agents.py::test_extraction_two_word_drug_names]
+    status: fixed
+
+  - id: D-03
+    title: Diagnoses and vital signs not extracted
+    severity: major
+    component: AG-2 extraction
+    found_by: evaluation suite (recall 0 for diagnosis and vital_sign)
+    description: Labelled diagnoses (Diagnosis, Past Medical History) and BP/pulse/SpO2 were never extracted.
+    root_cause: The baseline extractor only had medication, lab, date and frequency patterns.
+    fix: Section-based diagnosis extraction and vital-sign patterns (BP, pulse/heart rate, SpO2, temperature).
+    verified_by: [tests/unit/test_agents.py::test_extraction_diagnoses_and_vitals]
+    status: fixed
+
+  - id: D-04
+    title: Clinical abbreviations break retrieval ("BP" vs "blood pressure")
+    severity: major
+    component: AG-3 Clinical Retrieval Agent, answer scoring
+    found_by: evaluation suite (6/6 blood-pressure questions wrong since Phase 3)
+    description: '"What was the blood pressure?" retrieved "Repeat bloods..." instead of "BP 145/73 mmHg".'
+    root_cause: Neither keyword nor hashing/semantic retrieval links an abbreviation to its expansion.
+    fix: config/abbreviations.yaml; questions are expanded before retrieval and terms are normalised when scoring.
+    verified_by: [tests/unit/test_agents.py::test_query_expansion_abbreviations,
+                  tests/integration/test_qa_scenarios.py::test_scenario]
+    status: fixed
+
+  - id: D-05
+    title: Unanswerable questions answered from partial word overlap
+    severity: major
+    component: Offline extractive answerer (LLM fallback), relevance gate
+    found_by: evaluation suite ("home address?" answered with "Subject ID ...", not flagged)
+    description: One shared word was enough to quote a sentence; the relevance gate passed it.
+    root_cause: No minimum share of the question's content terms had to be present in the evidence.
+    fix: Generic question words are ignored; the answerer needs >= 60% term coverage, and the graph flags answers
+      whose cited evidence covers < CNLP_GRAPH_MIN_TERM_COVERAGE of the question terms.
+    verified_by: [tests/unit/test_agents.py::test_extractive_answerer_abstains,
+                  tests/integration/test_qa_scenarios.py::test_scenario]
+    status: fixed
+
+  - id: D-06
+    title: List answers truncated to two items
+    severity: minor
+    component: Offline extractive answerer
+    found_by: evaluation suite (list questions 33% correct)
+    description: '"List all discharge medications" returned only the first two medications.'
+    root_cause: The answerer always returned at most two sentences.
+    fix: List questions return every sentence under the best-matching heading (up to 10).
+    verified_by: [tests/unit/test_agents.py::test_extractive_answerer_lists]
+    status: fixed
+
+  - id: D-07
+    title: Missing usage metadata recorded as zero tokens and zero cost
+    severity: major
+    component: OpenRouter client, token/cost tracking
+    found_by: integration test with a provider reply that has no `usage`
+    description: Calls without usage (or with null values) were logged with 0 tokens, under-reporting cost.
+    root_cause: The client copied `usage` as-is; the tracker treated missing values as 0.
+    fix: Missing or null counts are estimated (about 4 characters per token) and flagged `estimated=true`;
+      cost basis becomes "estimated_tokens".
+    verified_by: [tests/integration/test_llm_failures.py::test_missing_usage_is_estimated,
+                  tests/integration/test_llm_failures.py::test_null_usage_values_are_estimated]
+    status: fixed
+
+  - id: D-08
+    title: Truncated or filtered LLM answers accepted
+    severity: major
+    component: Answer Generation and Validation Agent
+    found_by: integration test (finish_reason = length / content_filter)
+    description: An answer cut off at max_tokens or stopped by a content filter was returned as complete.
+    root_cause: finish_reason was logged but never checked.
+    fix: length/content_filter make the answer invalid -> regenerate once -> quoted answer flagged for review.
+    verified_by: [tests/integration/test_llm_failures.py::test_truncated_answer_is_not_accepted,
+                  tests/integration/test_llm_failures.py::test_content_filter_is_not_accepted]
+    status: fixed
+
+  - id: D-09
+    title: Review-flag precision below target (KPI-10)
+    severity: major
+    component: Validation (AG-5)
+    found_by: evaluation suite (flag precision 0.18, 7/15 wrong answers flagged)
+    description: Many correct answers were flagged and some wrong ones were not.
+    root_cause: Relevance used raw word overlap including generic question words; threshold not tuned.
+    fix: Term coverage on content words (D-05), correct abstentions no longer flagged (D-18), references
+      quote the sentence that answers the question (D-21), thresholds calibrated by
+      backend/optimization/tune.py. Flag precision 0.18 -> 1.0 at default settings; with
+      config/optimized.env 18/19 wrong answers are flagged (F1 0.97).
+    verified_by: [tests/integration/test_qa_scenarios.py::test_scenario,
+                  tests/unit/test_agents.py::test_reference_prefers_sentence_matching_question]
+    status: fixed
+    notes: Measured offline (hashing embedder, simulated LLM); re-check KPI-10 with the production models.
+
+  - id: D-13
+    title: Evaluation labels incomplete for vital signs; flag precision ignored unanswerable questions
+    severity: minor
+    component: Evaluation (backend/evaluation)
+    found_by: evaluation review after D-03 (correct pulse/SpO2/temperature extractions counted as false positives)
+    description: Only BP was labelled, and KPI-10 counted flags on answerable questions only.
+    root_cause: Labels were written for the baseline extractor; flag precision excluded abstention cases.
+    fix: Every vital sign in the documents is labelled; wrong answers include answered unanswerable questions.
+    verified_by: [tests/unit/test_evaluation_dataset.py::test_vital_labels_complete]
+    status: fixed
+
+  - id: D-14
+    title: Negation word captured as part of the drug name
+    severity: major
+    component: AG-2 extraction
+    found_by: unit test (tests/unit/test_agents.py)
+    description: '"No Aspirin 75 mg" became the medication "No Aspirin 75 mg" with negated=False.'
+    root_cause: The two-word drug-name pattern accepted any capitalised word, including "No".
+    fix: Negation/instruction words (No, Denies, Stop, Hold, ...) cannot start a drug name.
+    verified_by: [tests/unit/test_agents.py::test_extraction_negation_and_sections]
+    status: fixed
+
+  - id: D-15
+    title: Offline hashing embedder ranks on stop words and hash collisions
+    severity: minor
+    component: Hashing embedder (offline fallback)
+    found_by: unit test (blood-pressure chunk ranked below the document header)
+    description: Words such as "what/was/the" dominated similarity for short chunks.
+    root_cause: The HashingVectorizer kept English stop words.
+    fix: Stop words removed; embedder renamed hashing-v2 so old and new vectors never share a collection.
+    verified_by: [tests/unit/test_agents.py::test_query_expansion_abbreviations]
+    status: fixed
+
+  - id: D-16
+    title: Answer references not traceable to exact text
+    severity: minor
+    component: RAG API (/rag/ask)
+    found_by: integration test (tests/integration/test_source_references.py)
+    description: References had a quote and page but no character offsets, so they could not be checked
+      against the stored document text.
+    root_cause: The response schema dropped char_start/char_end that the agent already computed.
+    fix: Reference now includes char_start/char_end; tests verify quote == document text at those offsets.
+    verified_by: [tests/integration/test_source_references.py::test_references_resolve_to_document_text]
+    status: fixed
+
+  - id: D-17
+    title: Keyword/hybrid passages referenced chunk ids that are not stored
+    severity: minor
+    component: AG-3 Clinical Retrieval Agent
+    found_by: integration test (tests/integration/test_source_references.py)
+    description: References from the keyword half of hybrid retrieval used internal ids such as "<doc>-s6-sec".
+    root_cause: The Phase 1 keyword scorer makes its own sentence/section chunks.
+    fix: Each keyword passage is mapped to the stored chunk that contains it.
+    verified_by: [tests/integration/test_source_references.py::test_references_resolve_to_document_text]
+    status: fixed
+
+  - id: D-18
+    title: Correct "not in the documents" answers flagged for review
+    severity: minor
+    component: Validation (AG-5)
+    found_by: integration test (tests/integration/test_qa_scenarios.py::test_scenario[unanswerable])
+    description: Abstentions scored confidence 0 and so always hit the low-confidence review rule.
+    root_cause: The confidence threshold was applied to answers that are, by design, not answers.
+    fix: The confidence rule applies to answerable replies only; abstentions are flagged only if
+      CNLP_GRAPH_FLAG_ABSTENTIONS=true.
+    verified_by: [tests/integration/test_qa_scenarios.py::test_scenario]
+    status: fixed
+
+  - id: D-19
+    title: Re-chunking erased the document's upload and index metadata
+    severity: major
+    component: Ingestion processor (save_document) / POST /documents/{id}/rechunk
+    found_by: integration test (tests/integration/test_source_references.py)
+    description: After a re-chunk, references from that document had no file name, and the
+      checksum (duplicate detection) and index details were lost.
+    root_cause: save_document rewrote documents/<id>.json from the pipeline state only.
+    fix: save_document merges fields already in the record that the state does not carry.
+    verified_by: [tests/integration/test_api_workflows.py::test_rechunk_reindexes_and_stays_answerable]
+    status: fixed
+
+  - id: D-20
+    title: Hybrid retrieval recall reported above 1.0
+    severity: minor
+    component: Evaluation (evaluate_retrieval)
+    found_by: evaluation run after D-17 (hybrid recall@3 = 2.50)
+    description: Retrieval metrics counted one stored chunk several times when several keyword
+      passages fell inside it.
+    root_cause: Ranked list built from passages, not from unique chunks.
+    fix: Passages are reduced to unique chunk ids (first rank kept) before scoring.
+    verified_by: [tests/unit/test_evaluation_dataset.py::test_retrieval_metrics_count_chunks_once]
+    status: fixed
+
+  - id: D-21
+    title: Correct answers flagged because the reference quoted the wrong copy of a fact
+    severity: major
+    component: AG-4 Answer agent (references) / Validation
+    found_by: tuning analysis of flagged answers (18 correct answers flagged; KPI-10)
+    description: Imaging impressions repeat the findings; the reference quoted the Findings sentence,
+      so the question term "impression" was not covered and the answer was flagged. Qualifiers
+      ("primary diagnosis") and "sample" vs "specimen" caused the same.
+    root_cause: The supporting sentence was chosen by overlap with the answer only; qualifier words
+      were treated as required terms.
+    fix: Among sentences supporting the answer, the one whose text + heading covers the question wins;
+      primary/main/principal/sample/specimen added to generic question words (config/abbreviations.yaml).
+    verified_by: [tests/unit/test_agents.py::test_reference_prefers_sentence_matching_question,
+                  tests/integration/test_qa_scenarios.py::test_scenario]
+    status: fixed
+
+  - id: D-22
+    title: Offline answers returned a document title or abstained on "lab results"
+    severity: minor
+    component: Extractive fallback answerer / query terms
+    found_by: final end-to-end tests (demo scenarios on newly generated documents)
+    description: For "Which medications are prescribed?" a prescription answered "Medication Order"
+      (the title line); "What are the lab results?" was answered as not in the documents.
+    root_cause: The title line covered the question term as well as the real medication line and won
+      the tie; "lab" was treated as a required term although reports say "Test Results".
+    fix: Title-like lines (short, no numbers, no end punctuation) lose ties; lab/laboratory added to
+      generic question words.
+    verified_by: [tests/unit/test_agents.py::test_extractive_prefers_content_over_title,
+                  tests/e2e/test_pilot_e2e.py::test_03_demo_scenarios_answer_with_sources]
+    status: fixed
+
+  # ---- resolved in earlier phases (kept for the record) ----
+  - id: D-10
+    title: Body text removed as page header/footer
+    severity: major
+    component: Text cleaning (Phase 3)
+    found_by: development testing
+    description: Sentences repeated near page edges were deleted as headers.
+    root_cause: Header detection counted any repeated line.
+    fix: Headers/footers must repeat at the same position from the top/bottom of most pages.
+    verified_by: [tests/test_ingestion.py::test_cleaner_removes_headers_footers_only_at_edges]
+    status: fixed
+
+  - id: D-11
+    title: Sentences starting with a section name treated as headings
+    severity: minor
+    component: Section detection (Phase 3)
+    found_by: development testing
+    description: '"Patient presented with..." became a "Patient" section.'
+    root_cause: Heading pattern allowed text after the section name.
+    fix: A heading is the section name followed by ":" or end of line.
+    verified_by: [tests/test_ingestion.py::test_chunk_respects_sections]
+    status: fixed
+
+  - id: D-12
+    title: API key read from an inline comment in .env
+    severity: major
+    component: Configuration (Phase 6)
+    found_by: development testing
+    description: '"OPENROUTER_API_KEY=   # comment" set the key to the comment text.'
+    root_cause: dotenv treats an inline comment after an empty value as the value.
+    fix: Comment moved to its own line in .env.example.
+    verified_by: [tests/test_rag.py::test_missing_key]
+    status: fixed
+
+known_limitations:
+  - Synthetic, template-based dataset - scores are an upper bound; validate on real de-identified documents.
+  - English only; no OCR (scanned pages are detected and flagged, not read).
+  - The offline hashing embedder is lexical; semantic quality needs a Sentence Transformers model.
+  - The offline extractive answerer quotes sentences; it does not summarise or reason across documents.
+  - Questions that do not name a patient cannot be resolved across many similar documents (use doc_ids filters).
+  - Single-process design - file stores and the embedded ChromaDB are not built for several API processes writing at once.
+  - No authentication, authorisation or encryption (out of scope by design) - do not expose the API publicly.
+  - LLM answers depend on OpenRouter availability and provider routing; prices in config/pricing.yaml are estimates.
+  - Answer validation is lexical (citations, numbers, term coverage); it cannot prove clinical correctness.

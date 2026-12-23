@@ -1,0 +1,60 @@
+
+
+1. One document (recommended for patient questions)
+
+{
+  "question": "What medications was the patient discharged on?",
+  "doc_ids": ["discharge_summary_001_66505036"]
+}
+
+
+
+2. Same document, phrased as a list (returns every item)
+
+{
+  "question": "List all discharge medications.",
+  "doc_ids": ["discharge_summary_001_66505036"]
+}
+
+3. Your template, filled in
+
+{
+  "question": "What medications was the patient discharged on?",
+  "doc_ids": ["discharge_summary_001_66505036"],
+  "document_types": ["discharge_summary"],
+  "category_group": "clinical_care",
+  "top_k": 3
+}
+
+
+4. By document type or group (search across many documents)
+
+{
+  "question": "What medications was the patient discharged on?",
+  "document_types": ["discharge_summary"]
+}
+
+{
+  "question": "What medications was the patient discharged on?",
+  "category_group": "clinical_care",
+  "top_k": 8
+}
+
+
+5. Information not in the document (validation flags it)
+
+{
+  "question": "What is the patient's blood type?",
+  "doc_ids": ["discharge_summary_001_66505036"]
+}
+
+6. Filters that match nothing
+
+{ "question": "What medications was the patient discharged on?", "category_group": "radiology" }
+
+
+{
+  "question": "What is the Systolic BP result?",
+  "doc_ids": ["case_report_form_003_3ff80775"]
+}
+

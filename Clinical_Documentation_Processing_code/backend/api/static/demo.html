@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinical NLP - Pilot Demo</title>
+<style>
+  :root { --ink:#1d2733; --muted:#5d6b7a; --line:#dfe5ea; --bg:#f5f7f9; --card:#fff; --accent:#0f6e6e;
+          --ok:#1f7a4d; --okbg:#e5f4ec; --warn:#8a5a00; --warnbg:#fdf1d8; --bad:#a32a2a; --badbg:#fbe6e6; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:14px 24px; display:flex; gap:24px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .meta { color:#b8c4cf; font-size:12.5px; }
+  main { display:grid; grid-template-columns: 300px 1fr 340px; gap:16px; padding:16px 24px; max-width:1500px; margin:auto; }
+  @media (max-width:1100px) { main { grid-template-columns:1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; }
+  button { font:inherit; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; padding:7px 12px; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:wait; }
+  input[type=text], select { font:inherit; width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .docs { max-height:420px; overflow:auto; margin-top:10px; }
+  .doc { padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .doc small, .muted { color:var(--muted); }
+  .chips { display:flex; flex-direction:column; gap:6px; margin-top:6px; }
+  .chip { text-align:left; background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .chip b { color:var(--accent); margin-right:6px; }
+  .answer { font-size:16px; margin:12px 0; white-space:pre-wrap; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .b-ok { background:var(--okbg); color:var(--ok); } .b-warn { background:var(--warnbg); color:var(--warn); }
+  .b-bad { background:var(--badbg); color:var(--bad); }
+  .ref { border-left:3px solid var(--accent); padding:6px 10px; margin:8px 0; background:#f8fbfb; }
+  .ref.uncited { border-left-color:var(--line); opacity:.75; }
+  .ref q { display:block; margin-top:3px; }
+  .shows { background:#eef5f5; border-radius:6px; padding:8px 10px; margin-top:10px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  td, th { padding:5px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.id, td .badge { white-space:nowrap; }
+  .facts { font-size:12.5px; color:var(--muted); margin-top:10px; }
+  #toast { position:fixed; bottom:16px; right:16px; background:var(--ink); color:#fff; padding:8px 14px; border-radius:6px; display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Clinical NLP &middot; Multi-agent clinical document review</h1>
+  <span class="meta" id="sysmeta">loading&hellip;</span>
+</header>
+<main>
+  <section>
+    <h2>Documents</h2>
+    <div class="row">
+      <input type="file" id="file" accept=".pdf,.txt,.docx" multiple style="flex:1;font-size:12px">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="upload">Upload</button>
+      <button class="ghost" id="loadset" title="Load the synthetic demo dataset">Load demo dataset</button>
+    </div>
+    <div class="docs" id="docs"></div>
+  </section>
+
+  <section>
+    <h2>Ask a question</h2>
+    <div class="row">
+      <select id="scope" style="max-width:280px"><option value="">All documents</option></select>
+      <input type="text" id="q" placeholder="e.g. What was the blood pressure?">
+      <button id="ask">Ask</button>
+    </div>
+    <div id="result"><p class="muted">Pick a scenario on the right or type a question. Answers cite the
+      document, page and sentence they come from; answers that need a clinician's check are flagged.</p></div>
+  </section>
+
+  <section>
+    <h2>Demo scenarios</h2>
+    <div class="chips" id="scenarios"></div>
+    <h2 style="margin-top:18px">Latest evaluation - KPIs</h2>
+    <div id="kpis" class="muted">No evaluation run yet.</div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+const API = "/api/v1";
+let DOCS = [], SCEN = [];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; setTimeout(() => t.style.display = "none", 3500); }
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail ? JSON.stringify(body.detail) : r.statusText);
+  return body;
+}
+async function loadInfo() {
+  try {
+    const i = await api("/system/info");
+    $("sysmeta").textContent = `v${i.version} · ${i.environment} · embeddings ${i.embedding.model} · LLM ${i.llm.model}` +
+      (i.llm.api_key_set ? "" : " (no API key: offline answers)") + ` · ${i.storage.documents} documents`;
+    renderKpis(i.latest_evaluation);
+  } catch (e) { $("sysmeta").textContent = "API not reachable: " + e.message; }
+}
+async function renderKpis(latest) {
+  if (!latest) return;
+  const defs = await api("/evaluation/kpis");
+  const fmt = (d, v) => d.unit === "ratio" ? `${+(v * 100).toFixed(1)}%` : `${+v.toFixed(2)} ${d.unit}`;
+  const rows = defs.map(d => {
+    const m = latest.measured[d.id];
+    const tgt = (d.direction === "higher" ? "≥ " : "≤ ") + fmt(d, d.target);
+    if (m === undefined || m === null) return `<tr><td class="id">${d.id}</td><td>${esc(d.name)}</td><td>${tgt}</td><td class="muted">pilot</td></tr>`;
+    const ok = d.direction === "higher" ? m >= d.target : m <= d.target;
+    return `<tr><td class="id">${d.id}</td><td>${esc(d.name)}</td><td>${tgt}</td><td><span class="badge ${ok ? "b-ok" : "b-bad"}">${fmt(d, m)}</span></td></tr>`;
+  }).join("");
+  $("kpis").innerHTML = `<table><tr><th>KPI</th><th>Name</th><th>Target</th><th>Measured</th></tr>${rows}</table>
+    <div class="facts">Run ${esc(latest.run_id)} · ${esc(latest.llm)} · ${esc(latest.at).slice(0,16)}</div>`;
+}
+async function loadDocs() {
+  const r = await api("/documents");
+  DOCS = r.documents;
+  $("docs").innerHTML = DOCS.length ? DOCS.map(d =>
+    `<div class="doc">${esc(d.file_name)}<br><small>${esc(d.document_type)} · ${d.num_entities} entities</small></div>`).join("")
+    : '<p class="muted">No documents yet.</p>';
+  const sel = $("scope"), keep = sel.value;
+  sel.innerHTML = '<option value="">All documents</option>' + DOCS.map(d =>
+    `<option value="${esc(d.doc_id)}">${esc(d.file_name)} (${esc(d.document_type)})</option>`).join("");
+  sel.value = keep;
+}
+async function loadScenarios() {
+  const s = await (await fetch("/demo/scenarios")).json();
+  SCEN = s.scenarios;
+  $("scenarios").innerHTML = SCEN.map((x, i) =>
+    `<button class="chip" data-i="${i}"><b>${esc(x.id)}</b>${esc(x.title)}</button>`).join("");
+  document.querySelectorAll(".chip").forEach(b => b.onclick = () => runScenario(SCEN[+b.dataset.i]));
+}
+function runScenario(sc) {
+  const doc = sc.document_type ? DOCS.find(d => d.document_type === sc.document_type) : null;
+  if (sc.document_type && !doc) { toast(`No ${sc.document_type} loaded - click "Load demo dataset"`); return; }
+  $("scope").value = doc ? doc.doc_id : "";
+  $("q").value = sc.question;
+  ask(sc.shows);
+}
+async function ask(shows) {
+  const q = $("q").value.trim();
+  if (q.length < 3) { toast("Type a question first"); return; }
+  const body = { question: q };
+  if ($("scope").value) body.doc_ids = [$("scope").value];
+  $("ask").disabled = true;
+  $("result").innerHTML = '<p class="muted">Retrieving, answering and validating&hellip;</p>';
+  try {
+    const a = await api("/rag/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const badge = a.review_required ? `<span class="badge b-warn">Needs review</span>` : `<span class="badge b-ok">Validated</span>`;
+    const refs = a.references.map(r => `<div class="ref ${r.cited ? "" : "uncited"}">
+        <b>[${esc(r.id)}]</b> ${esc(r.file_name)} · page ${r.page_start ?? "?"}${r.evidence_heading ? " · " + esc(r.evidence_heading) : ""}
+        ${r.cited ? "" : '<span class="muted">(retrieved, not cited)</span>'}<q>${esc(r.quote)}</q></div>`).join("");
+    const llm = a.llm || {}, u = llm.usage || {};
+    $("result").innerHTML = `${badge} <span class="muted">confidence ${a.confidence}</span>
+      <div class="answer">${esc(a.answer)}</div>
+      ${a.review_required ? `<div class="shows" style="background:var(--warnbg)">Why flagged: ${esc(a.review_reason)}</div>` : ""}
+      <h2 style="margin-top:14px">Sources</h2>${refs || '<p class="muted">none</p>'}
+      ${shows ? `<div class="shows"><b>What this shows:</b> ${esc(shows)}</div>` : ""}
+      <div class="facts">${esc(llm.provider)}/${esc(llm.model)} · ${u.prompt_tokens ?? "?"} + ${u.completion_tokens ?? "?"} tokens
+       · ${a.seconds}s · retrieval ${esc(a.retrieval_strategy)} ×${a.retrieval_attempts} · route ${esc(a.route.join(" → "))}</div>`;
+  } catch (e) { $("result").innerHTML = `<span class="badge b-bad">Error</span> ${esc(e.message)}`; }
+  $("ask").disabled = false;
+}
+$("ask").onclick = () => ask();
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+$("upload").onclick = async () => {
+  const files = $("file").files;
+  if (!files.length) { toast("Choose a file first"); return; }
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  $("upload").disabled = true;
+  try { const r = await api("/documents/upload", { method: "POST", body: fd });
+        toast(`${r.accepted} accepted, ${r.rejected} rejected`); await loadDocs(); }
+  catch (e) { toast("Upload failed: " + e.message); }
+  $("upload").disabled = false;
+};
+$("loadset").onclick = async () => {
+  $("loadset").disabled = true; toast("Processing the demo dataset...");
+  try { const r = await api("/documents/load-dataset", { method: "POST" }); toast(`${r.accepted} documents processed`); await loadDocs(); await loadInfo(); }
+  catch (e) { toast("Failed: " + e.message); }
+  $("loadset").disabled = false;
+};
+loadInfo(); loadDocs(); loadScenarios();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+DISCHARGE SUMMARY (SYNTHETIC SAMPLE - NOT A REAL PATIENT)
+Patient ID: SYN-0001    Age: 64    Sex: M
+
+Admission Date: 2026-11-02
+Discharge Date: 2026-11-07
+
+Diagnosis:
+Community-acquired pneumonia, right lower lobe. Type 2 diabetes mellitus. Hypertension.
+
+Hospital Course:
+Patient presented with fever, productive cough and shortness of breath for 4 days. Chest X-ray showed right lower lobe consolidation. Treated with IV Ceftriaxone 1 g once daily and Azithromycin 500 mg once daily. Blood cultures were negative for bacterial growth. HbA1c 8.2 % on admission. Denies chest pain. Oxygen weaned to room air by day 3.
+
+Discharge Medications:
+Amoxicillin 875 mg twice daily for 5 days.
+Metformin 1000 mg twice daily.
+Amlodipine 5 mg once daily.
+
+Follow-up:
+Review with primary care physician on 2026-11-14. Repeat chest X-ray in 6 weeks.

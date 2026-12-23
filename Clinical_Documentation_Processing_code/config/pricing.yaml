@@ -1,0 +1,24 @@
+# LLM prices used to ESTIMATE cost when OpenRouter does not return the actual cost.
+# USD per 1 million tokens. OpenRouter routes each request to one of several providers, and prices
+# differ by provider and change over time - check https://openrouter.ai/meta-llama/llama-3.3-70b-instruct
+# and update these numbers (and `as_of`) before relying on the estimates.
+# When a response includes usage.cost (OpenRouter usage accounting), that actual value is used.
+
+currency: USD
+as_of: "2026-12-16"
+
+models:
+  meta-llama/llama-3.3-70b-instruct:
+    input_per_million: 0.10        # typical (low) listed price
+    output_per_million: 0.32
+    high_input_per_million: 0.59   # most expensive listed provider -> upper bound of the estimate
+    high_output_per_million: 0.79
+    source: OpenRouter model page, December 2026
+
+  extractive-quote:                # offline answerer - no cost
+    input_per_million: 0
+    output_per_million: 0
+
+default:                           # any other model: conservative placeholder, please set real prices
+  input_per_million: 1.00
+  output_per_million: 3.00

@@ -1,0 +1,33 @@
+# Core (planning + five-agent baseline)
+PyYAML
+pytest
+
+# API foundation
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-multipart
+httpx            # FastAPI TestClient
+
+# File parsing (PDF / DOCX upload)
+pymupdf          # primary PDF text extraction
+pdfplumber       # fallback if PyMuPDF is unavailable
+python-docx
+
+# Document classification (TF-IDF + logistic regression)
+scikit-learn
+
+# Embeddings and vector index (ChromaDB runs embedded and persists to files - no server)
+sentence-transformers
+chromadb
+
+# Agent orchestration
+langgraph
+
+# Reporting: the final presentation (.pptx) is generated from the evaluation results
+python-pptx>=1.0
+
+# Optional, not needed for the pilot (see docs/32_future_enhancements.md)
+# scispacy / negspacy   clinical NER and negation models
+# pytesseract           OCR for scanned PDFs

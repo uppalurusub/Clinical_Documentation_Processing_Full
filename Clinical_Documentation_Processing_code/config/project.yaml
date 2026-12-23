@@ -1,0 +1,111 @@
+project:
+  code: HH_RP1
+  name: Clinical NLP - Multi-Agent Clinical Document Review
+  version: "1.0"
+  owner: Subrahmanyam Uppaluru
+  phase: "Phase 1 - Requirement Analysis and Project Planning"
+  storage_mode: files_only   # no database, no containers
+
+problem_statement: >
+  Clinical teams spend hours reading long, unstructured documents (discharge
+  summaries, lab reports, trial protocols, imaging reports) to find a handful of
+  facts. Information is scattered across formats and sections, terminology varies,
+  and manual review is slow, inconsistent and hard to audit. The project builds a
+  file-based, five-agent AI system that ingests clinical documents, classifies
+  them, extracts key clinical facts, and answers natural-language questions with
+  answers grounded in the source text.
+
+challenges:
+  - id: CH-01
+    title: Unstructured free text
+    detail: Most clinical content is narrative text with no fixed schema.
+  - id: CH-02
+    title: Heterogeneous document types
+    detail: Eight document types with different layouts, sections and vocabulary.
+  - id: CH-03
+    title: Mixed file formats
+    detail: Documents arrive as TXT, PDF and DOCX; some PDFs have poor text layers.
+  - id: CH-04
+    title: Medical terminology and abbreviations
+    detail: Abbreviations (BID, SOB, HbA1c), synonyms and misspellings break keyword search.
+  - id: CH-05
+    title: Negation and context
+    detail: "'No evidence of pneumonia' must not be read as a pneumonia finding."
+  - id: CH-06
+    title: Long documents
+    detail: Trial protocols and histories exceed what a reviewer (or an LLM prompt) can scan quickly.
+  - id: CH-07
+    title: Answer trust
+    detail: Reviewers need every answer traced back to the exact source passage.
+  - id: CH-08
+    title: Slow, inconsistent manual review
+    detail: Different reviewers extract different facts from the same document.
+
+objectives:
+  - id: OBJ-01
+    text: Ingest and classify the eight supported document types automatically.
+  - id: OBJ-02
+    text: Extract key clinical entities (diagnoses, medications, labs, procedures, dates).
+  - id: OBJ-03
+    text: Answer reviewer questions with cited, source-grounded answers.
+  - id: OBJ-04
+    text: Flag low-confidence or ungrounded answers for human review.
+  - id: OBJ-05
+    text: Benchmark traditional NLP vs LLM vs multi-agent approaches (later phases).
+
+scope:
+  in_scope:
+    - Eight clinical document types (see document_types.yaml)
+    - TXT, PDF and DOCX input files read from a local folder
+    - Document classification, section detection, entity extraction
+    - Single-document and multi-document question answering with citations
+    - Five-agent orchestration (LangGraph in Phase 4)
+    - File-based storage (JSON, CSV, Markdown, local vector index files)
+    - Synthetic or publicly available de-identified sample documents
+  out_of_scope:
+    - Database servers of any kind
+    - Containerisation and deployment infrastructure
+    - Authentication, authorisation and security configuration
+    - Integration with live EHR/EMR systems
+    - Clinical decision-making or diagnosis (system assists reviewers only)
+    - Handwritten-note OCR
+
+stakeholders:
+  - role: Clinical reviewer
+    interest: Faster, consistent review with traceable answers
+  - role: Clinical data manager
+    interest: Structured extraction from CRFs and lab reports
+  - role: Clinical research associate
+    interest: Quick lookup of protocol criteria and schedules
+  - role: AI solutions architect (project owner)
+    interest: Architecture, benchmark evidence and recommendations
+
+assumptions:
+  - Only synthetic or de-identified documents are used.
+  - Documents are machine-readable text (no handwriting).
+  - English-language documents only.
+  - Runs locally on Windows in a Python virtual environment (.venv).
+
+constraints:
+  - No database; all persistence is files on disk.
+  - No Docker or deployment tooling.
+  - Single developer, weekly phase cadence.
+  - LLM usage limited to a configurable provider and token budget.
+
+risks:
+  - id: R-01
+    risk: Limited realistic sample data
+    impact: High
+    mitigation: Generate synthetic documents per type; use public de-identified sets where licensed.
+  - id: R-02
+    risk: LLM hallucination
+    impact: High
+    mitigation: Validation agent enforces citation grounding; ungrounded answers are flagged.
+  - id: R-03
+    risk: PDF text extraction quality
+    impact: Medium
+    mitigation: Use pdfplumber with fallback to pypdf; log extraction quality per file.
+  - id: R-04
+    risk: Scope creep across eight document types
+    impact: Medium
+    mitigation: MoSCoW priorities; Must-have types delivered first.

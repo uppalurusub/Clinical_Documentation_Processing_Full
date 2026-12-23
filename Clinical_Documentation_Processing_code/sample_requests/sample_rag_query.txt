@@ -1,0 +1,48 @@
+
+1. One document (recommended for questions about one patient)
+
+{
+  "question": "What medications was the patient discharged on?",
+  "doc_ids": ["discharge_summary_001_24b73e8a"]
+}
+
+2. All documents of one type
+
+
+{
+  "question": "What medications was the patient discharged on?",
+  "document_types": ["discharge_summary"]
+}
+
+3. Several documents, with top_k and max_documents
+
+{
+  "question": "What medications was the patient discharged on?",
+  "doc_ids": ["discharge_summary_001_24b73e8a", "discharge_summary_002_604fba8c"],
+  "top_k": 2,
+  "max_documents": 2
+}
+
+4. Every field set, with timings (your template, filled in)
+
+{
+  "question": "What medications was the patient discharged on?",
+  "doc_ids": ["discharge_summary_001_24b73e8a"],
+  "document_types": ["discharge_summary"],
+  "top_k": 3,
+  "max_documents": 1,
+  "include_trace": true
+}
+
+5. Several document types
+
+{
+  "question": "When is the follow-up?",
+  "document_types": ["discharge_summary", "clinical_report"],
+  "max_documents": 2
+}
+
+6. Search everything
+
+{ "question": "Which study has an eGFR exclusion criterion?" }
+

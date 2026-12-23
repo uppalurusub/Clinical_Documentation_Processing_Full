@@ -1,0 +1,46 @@
+# Pilot demonstration script - used by the demo page (/demo), python -m backend.deploy.demo and
+# docs/30_demo_script.md. Each scenario is asked against the first document of `document_type`
+# (or the whole collection when document_type is empty). `shows` is what the presenter points out.
+title: Clinical NLP - multi-agent clinical document review
+duration_minutes: 20
+scenarios:
+  - id: S1
+    title: Vital signs from a clinical report (abbreviations)
+    document_type: clinical_report
+    question: What was the blood pressure?
+    shows: The note writes "BP"; the question says "blood pressure". Query expansion finds it, the answer cites page and section.
+  - id: S2
+    title: Lab results with reference ranges
+    document_type: lab_report
+    question: List all test results.
+    shows: Every test with value, unit, reference range and HIGH/LOW flag, quoted from the Test Results section.
+  - id: S3
+    title: Complete list from a discharge summary
+    document_type: discharge_summary
+    question: List all discharge medications.
+    shows: Every medication is returned (not just the first two), each traceable to the same section.
+  - id: S4
+    title: Prescribed medications and doses
+    document_type: prescription
+    question: Which medications are prescribed?
+    shows: Drug, dose, route and frequency; numbers in the answer are checked against the cited text (no invented numbers).
+  - id: S5
+    title: Imaging impression (repeated findings)
+    document_type: imaging_report
+    question: What is the impression?
+    shows: The reference quotes the Impression section, not the identical sentence in Findings.
+  - id: S6
+    title: Research protocol design
+    document_type: clinical_trial_protocol
+    question: How many participants are planned?
+    shows: Works on research documents too - the planned sample size from the protocol.
+  - id: S7
+    title: The answer is not in the document
+    document_type: case_report_form
+    question: What is the subject's home address?
+    shows: The system says the documents do not contain the information instead of guessing.
+  - id: S8
+    title: Search across all documents
+    document_type: ""
+    question: What eGFR excludes a participant?
+    shows: No document filter - retrieval ranks the whole collection and finds the trial protocols; references name each file.

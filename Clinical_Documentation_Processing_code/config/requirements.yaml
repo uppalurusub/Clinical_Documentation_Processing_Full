@@ -1,0 +1,132 @@
+functional_requirements:
+  - id: FR-01
+    title: File ingestion
+    description: Read .txt, .pdf and .docx files from a configured input folder.
+    priority: Must
+    use_cases: [UC-ING-01]
+    agent: AG-1
+    acceptance: Ingestion success rate meets KPI-01; failures are logged with a reason.
+
+  - id: FR-02
+    title: Text normalisation
+    description: Normalise whitespace, encoding and line breaks; keep character offsets.
+    priority: Must
+    use_cases: [UC-ING-01]
+    agent: AG-1
+    acceptance: Normalised text stored with original file name and checksum.
+
+  - id: FR-03
+    title: Document classification
+    description: Classify each document into one of the eight supported types.
+    priority: Must
+    use_cases: [UC-ING-02]
+    agent: AG-1
+    acceptance: Macro F1 meets KPI-02 target on the labelled test set.
+
+  - id: FR-04
+    title: Section detection
+    description: Split documents into typical sections for their type.
+    priority: Must
+    use_cases: [UC-ING-03]
+    agent: AG-2
+    acceptance: Section boundaries match annotation for at least 85% of sections.
+
+  - id: FR-05
+    title: Entity extraction
+    description: Extract diagnoses, medications, doses, labs, procedures and dates.
+    priority: Must
+    use_cases: [UC-ING-04]
+    agent: AG-2
+    acceptance: Entity F1 meets KPI-03 target.
+
+  - id: FR-06
+    title: Negation detection
+    description: Mark entities that are negated or hypothetical.
+    priority: Should
+    use_cases: [UC-ING-04]
+    agent: AG-2
+    acceptance: Negation accuracy of at least 85% on annotated entities.
+
+  - id: FR-07
+    title: Chunking and local index
+    description: Chunk sections and persist a retrieval index as files.
+    priority: Must
+    use_cases: [UC-ING-05]
+    agent: AG-3
+    acceptance: Index rebuilds from files only; Recall@5 meets KPI-04 target.
+
+  - id: FR-08
+    title: Single-document QA
+    description: Answer a question about one document.
+    priority: Must
+    use_cases: [UC-QA-01]
+    agent: AG-4
+    acceptance: Answer accuracy meets KPI-05 target.
+
+  - id: FR-09
+    title: Multi-document QA
+    description: Answer a question across a set of documents.
+    priority: Should
+    use_cases: [UC-QA-02, UC-QA-03]
+    agent: AG-4
+    acceptance: Answer lists every contributing document.
+
+  - id: FR-10
+    title: Citations
+    description: Every answer cites document id, section and character span.
+    priority: Must
+    use_cases: [UC-QA-01, UC-QA-02, UC-QA-03, UC-QA-04]
+    agent: AG-4
+    acceptance: Citation coverage meets KPI-06 target.
+
+  - id: FR-11
+    title: Summarisation
+    description: Produce a section-wise summary of a document.
+    priority: Should
+    use_cases: [UC-QA-04]
+    agent: AG-4
+    acceptance: Reviewer rates at least 80% of summaries as usable.
+
+  - id: FR-12
+    title: Grounding validation
+    description: Check that answer statements are supported by cited text.
+    priority: Must
+    use_cases: [UC-QA-05]
+    agent: AG-5
+    acceptance: Hallucination rate meets KPI-07 target.
+
+  - id: FR-13
+    title: Human-review flag
+    description: Flag low-confidence or ungrounded answers with a reason.
+    priority: Must
+    use_cases: [UC-QA-05]
+    agent: AG-5
+    acceptance: Every answer carries review_required and review_reason; flag precision meets KPI-10.
+
+  - id: FR-14
+    title: Run outputs as files
+    description: Save every run's inputs, outputs and timings as JSON/CSV files.
+    priority: Must
+    use_cases: [UC-ING-01, UC-QA-01]
+    agent: AG-5
+    acceptance: A run can be re-inspected from outputs/ without re-running.
+
+non_functional_requirements:
+  - id: NFR-01
+    category: Performance
+    text: Process a 5-page document end-to-end in under 30 seconds on a laptop (KPI-08).
+  - id: NFR-02
+    category: Storage
+    text: All persistence uses local files (JSON, CSV, Markdown, index files). No database.
+  - id: NFR-03
+    category: Reproducibility
+    text: Configuration in YAML; runs are repeatable with a fixed random seed.
+  - id: NFR-04
+    category: Traceability
+    text: Each requirement traces to a use case, an agent and a KPI.
+  - id: NFR-05
+    category: Maintainability
+    text: Each agent is a separate class behind a common interface; unit tests per agent.
+  - id: NFR-06
+    category: Portability
+    text: Runs on Windows and Linux with Python 3.11+ in a virtual environment.

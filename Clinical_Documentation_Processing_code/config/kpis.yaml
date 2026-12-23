@@ -1,0 +1,80 @@
+kpis:
+  - id: KPI-01
+    name: Ingestion success rate
+    formula: files_processed / files_received
+    target: 0.98
+    direction: higher
+    unit: ratio
+    measured_from: Phase 2
+
+  - id: KPI-02
+    name: Classification macro F1
+    formula: macro-averaged F1 across eight document types
+    target: 0.90
+    direction: higher
+    unit: ratio
+    measured_from: Phase 2
+
+  - id: KPI-03
+    name: Entity extraction F1
+    formula: micro F1 on annotated entities (exact span + label)
+    target: 0.80
+    direction: higher
+    unit: ratio
+    measured_from: Phase 2
+
+  - id: KPI-04
+    name: Retrieval Recall@5
+    formula: questions whose gold passage is in top-5 / total questions
+    target: 0.85
+    direction: higher
+    unit: ratio
+    measured_from: Phase 3
+
+  - id: KPI-05
+    name: QA answer accuracy
+    formula: correct answers / total questions (gold QA set)
+    target: 0.80
+    direction: higher
+    unit: ratio
+    measured_from: Phase 3
+
+  - id: KPI-06
+    name: Citation coverage
+    formula: answers with at least one valid citation / total answers
+    target: 0.95
+    direction: higher
+    unit: ratio
+    measured_from: Phase 3
+
+  - id: KPI-07
+    name: Hallucination rate
+    formula: answers with unsupported statements / total answers
+    target: 0.05
+    direction: lower
+    unit: ratio
+    measured_from: Phase 4
+
+  - id: KPI-08
+    name: End-to-end latency per document
+    formula: median seconds from file read to validated output
+    target: 30
+    direction: lower
+    unit: seconds
+    measured_from: Phase 4
+
+  - id: KPI-09
+    name: Review time saved
+    formula: 1 - (assisted review minutes / manual review minutes)
+    target: 0.50
+    direction: higher
+    unit: ratio
+    measured_from: Phase 5
+
+  - id: KPI-10
+    name: Human-review flag precision
+    formula: flagged answers that were truly wrong / all flagged answers
+    target: 0.70
+    direction: higher
+    unit: ratio
+    measured_from: Phase 4

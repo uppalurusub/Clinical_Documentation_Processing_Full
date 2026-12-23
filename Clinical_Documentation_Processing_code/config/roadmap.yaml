@@ -1,0 +1,119 @@
+# Future enhancements after the pilot. Source of docs/32_future_enhancements.md and the
+# presentation's roadmap slide. priority: high | medium | low ; effort: S (< 1 week) | M (1-3 weeks) | L (> 3 weeks)
+horizon_labels:
+  next: After pilot (0-3 months)
+  later: Production (3-6 months)
+  vision: Longer term
+
+enhancements:
+  - id: FE-01
+    title: Real clinical documents in the evaluation set
+    area: Evaluation
+    horizon: next
+    priority: high
+    effort: M
+    why: All KPIs are measured on synthetic documents. Accuracy on real, messier notes is the key pilot question.
+    what: Collect de-identified pilot documents, label questions and entities with clinicians (review_sheet.csv), re-run the evaluation and tuner.
+    addresses: [known limitation - synthetic data]
+
+  - id: FE-02
+    title: Clinician feedback loop
+    area: Quality
+    horizon: next
+    priority: high
+    effort: S
+    why: Reviewers already see flagged answers; their verdicts are the best training and evaluation signal.
+    what: Thumbs up/down and corrected answer on each answer (stored as JSONL), added to the evaluation set weekly.
+
+  - id: FE-03
+    title: OCR for scanned PDFs
+    area: Ingestion
+    horizon: next
+    priority: high
+    effort: M
+    why: Scanned faxes and photographed forms have no text layer today and are rejected.
+    what: Tesseract/PaddleOCR fallback when a page has no text; keep per-page OCR confidence for review.
+    addresses: [known limitation - no OCR]
+
+  - id: FE-04
+    title: Clinical NER and negation models
+    area: Extraction
+    horizon: later
+    priority: medium
+    effort: M
+    why: Rules cover the pilot templates; real notes use more varied wording.
+    what: scispaCy / medspaCy models for entities and negation, rules kept as a fallback; SNOMED CT / RxNorm codes.
+
+  - id: FE-05
+    title: Security and access control
+    area: Platform
+    horizon: later
+    priority: high
+    effort: L
+    why: Left out of the pilot by design. Required before any patient data is used beyond a controlled pilot.
+    what: Authentication (SSO), roles, audit log of every question and document access, encryption at rest, PHI de-identification.
+
+  - id: FE-06
+    title: Database and multi-user storage
+    area: Platform
+    horizon: later
+    priority: medium
+    effort: L
+    why: File stores are single-process; several users and workers need concurrent writes.
+    what: PostgreSQL for records and runs, a vector database server (Chroma server / pgvector / Qdrant), object storage for files.
+    addresses: [known limitation - single process]
+
+  - id: FE-07
+    title: Containers and CI/CD
+    area: Operations
+    horizon: later
+    priority: medium
+    effort: M
+    why: Repeatable deployments and automated testing on every change.
+    what: Docker images, test pipeline (unit, integration, e2e, evaluation gate on KPIs), staged releases.
+
+  - id: FE-08
+    title: Reranking and hybrid retrieval tuning on real data
+    area: Retrieval
+    horizon: next
+    priority: medium
+    effort: S
+    why: Higher precision of the top passages lowers cost and improves answers on long documents.
+    what: Cross-encoder reranker over the top 20, then the tuner with the production embedding model.
+
+  - id: FE-09
+    title: LLM evaluation with a second model as judge
+    area: Evaluation
+    horizon: later
+    priority: medium
+    effort: S
+    why: Word-matching checks miss paraphrased answers; a judge model scores faithfulness and completeness.
+    what: Faithfulness / answer-relevance scores per answer, cross-checked against clinician labels.
+    addresses: [known limitation - lexical answer checks]
+
+  - id: FE-10
+    title: Model routing and cost controls
+    area: LLM
+    horizon: later
+    priority: low
+    effort: S
+    why: Simple lookups do not need a 70B model.
+    what: Route short lookups to a smaller model, budget alerts from the cost files, provider failover.
+
+  - id: FE-11
+    title: Patient timeline and cross-document summaries
+    area: Product
+    horizon: vision
+    priority: medium
+    effort: L
+    why: Clinicians ask about a patient, not a single PDF.
+    what: Link documents per patient, build a timeline of diagnoses, medications and results, summarise with citations.
+
+  - id: FE-12
+    title: EHR integration (FHIR)
+    area: Integration
+    horizon: vision
+    priority: medium
+    effort: L
+    why: Documents arrive from and answers return to clinical systems.
+    what: FHIR DocumentReference intake, structured output as FHIR resources, SMART on FHIR app.

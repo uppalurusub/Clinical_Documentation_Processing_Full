@@ -1,0 +1,15 @@
+LABORATORY REPORT (SYNTHETIC SAMPLE - NOT A REAL PATIENT)
+Patient ID: SYN-0002    Collected: 2026-12-01
+
+Specimen:
+Venous blood, fasting.
+
+Test Results:
+Hemoglobin 11.2 g/dL (Reference Range 13.0 - 17.0) LOW
+HbA1c 7.4 % (Reference Range 4.0 - 5.6) HIGH
+Creatinine 1.4 mg/dL (Reference Range 0.7 - 1.3) HIGH
+eGFR 52 mL/min/1.73m2 (Reference Range > 60) LOW
+Potassium 4.6 mmol/L (Reference Range 3.5 - 5.1)
+
+Interpretation:
+Mild anaemia. Glycaemic control above target. Reduced kidney function consistent with CKD stage 3a.

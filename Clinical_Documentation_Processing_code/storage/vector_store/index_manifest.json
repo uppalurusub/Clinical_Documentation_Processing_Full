@@ -1,0 +1,366 @@
+{
+  "case_report_form_001_13a44ea5": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "0770a856cca179d314b2f09dfdecccc0d3324192",
+    "vectors": 12,
+    "indexed_at": "2026-12-16T12:30:01.721066+00:00"
+  },
+  "discharge_summary_001_973b40b1": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "b2f1eb0908eb7188333816e0ab3dcb8ef6f7342b",
+    "vectors": 3,
+    "indexed_at": "2026-12-16T12:14:53.735684+00:00"
+  },
+  "imaging_report_001_b004ce29": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "3da7140d54ff186c04ac220a9eb7bf142a814962",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:14:54.132802+00:00"
+  },
+  "lab_report_001_5bda8160": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "ae0d6429924947ce582c3882c881d8f3e85ed11b",
+    "vectors": 2,
+    "indexed_at": "2026-12-16T12:14:54.376051+00:00"
+  },
+  "case_report_form_002_5ba2ec8b": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "cbfb619b616c65a84502adc41566b92fcd957842",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:40.104719+00:00"
+  },
+  "case_report_form_003_3ff80775": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "93e2f3cad748874f81d292a6bb6630d5926b7a2a",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:40.359732+00:00"
+  },
+  "case_report_form_004_734ffc6c": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "207ca889c3d045e291f98b3ed9364a5667f9ec2a",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:40.603791+00:00"
+  },
+  "case_report_form_005_c0e11f3c": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "54ec38782f0c021bbf62b52247172ef9da587e34",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:40.831392+00:00"
+  },
+  "case_report_form_006_e596f593": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "5f28f402bd53f77106dc91b631a6e104c0330e13",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:41.062610+00:00"
+  },
+  "clinical_report_001_0542d5e1": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "8d8a4a5cfbff7bd794bb16187e8be97fe175c3e5",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:41.315756+00:00"
+  },
+  "clinical_report_002_c32563de": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "41d6eae3e1cd78e836d38d3a4f7a65177a2918c4",
+    "vectors": 2,
+    "indexed_at": "2026-12-16T12:15:41.548156+00:00"
+  },
+  "clinical_report_003_b60a6598": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "3219d6f648bdc7252c4cb6608b9d52150491e72d",
+    "vectors": 2,
+    "indexed_at": "2026-12-16T12:15:41.815280+00:00"
+  },
+  "clinical_report_004_9f669696": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "51d3cbb32700a6da3fff51ae7a47fc77f02ae8ed",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:42.094032+00:00"
+  },
+  "clinical_report_005_fe3ecc74": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "4441a0d7af2b2ad7d1d78edf3ad1ebec8ee3cf17",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:42.336383+00:00"
+  },
+  "clinical_report_006_b66a8529": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "8a7556d9fbfdc74f4772c63eb5b975f627585a04",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:42.576148+00:00"
+  },
+  "clinical_trial_protocol_001_52fb0df7": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "2e07ee39d39bb17d52fab397ff8919b53ab463cc",
+    "vectors": 14,
+    "indexed_at": "2026-12-16T12:15:42.864592+00:00"
+  },
+  "clinical_trial_protocol_002_73cfaddb": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "655e471e222c31d663553cd20fba9506eda62005",
+    "vectors": 13,
+    "indexed_at": "2026-12-16T12:15:43.469692+00:00"
+  },
+  "clinical_trial_protocol_003_b62599e0": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "0d06da3362df2285064b810b3286de1160c3abc0",
+    "vectors": 14,
+    "indexed_at": "2026-12-16T12:15:44.049516+00:00"
+  },
+  "clinical_trial_protocol_004_2215e713": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "3d54aeb0fa076ab90f5d290ee011524cadb5eef5",
+    "vectors": 14,
+    "indexed_at": "2026-12-16T12:15:44.661637+00:00"
+  },
+  "clinical_trial_protocol_005_92cb1a40": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "8d55eafc3397095b1920f22b175b0be70dcd2530",
+    "vectors": 12,
+    "indexed_at": "2026-12-16T12:15:45.264977+00:00"
+  },
+  "clinical_trial_protocol_006_d2963e56": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "b46a6380d89f02b5852ba108a0d45e225fd2d2a8",
+    "vectors": 13,
+    "indexed_at": "2026-12-16T12:15:45.834640+00:00"
+  },
+  "discharge_summary_001_e1021991": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "c8dc77396034a95bc69ac327d887aca413bc8c5d",
+    "vectors": 4,
+    "indexed_at": "2026-12-16T12:15:46.381997+00:00"
+  },
+  "discharge_summary_002_cdda8ded": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "b83da1f138c6418b65f85d5cf3461e75ae5d37b7",
+    "vectors": 5,
+    "indexed_at": "2026-12-16T12:15:46.748711+00:00"
+  },
+  "discharge_summary_003_058f88d1": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "95b1035403cea7740f1b7f5760503263c9e46585",
+    "vectors": 16,
+    "indexed_at": "2026-12-16T12:15:47.167631+00:00"
+  },
+  "discharge_summary_004_fa9378e3": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "3822f9c905bbc86f693f6d6e531dd63fcbda4421",
+    "vectors": 4,
+    "indexed_at": "2026-12-16T12:15:47.860732+00:00"
+  },
+  "discharge_summary_005_18b6b000": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "a36aa46bb64596453c95a4bf064705440598d7fd",
+    "vectors": 4,
+    "indexed_at": "2026-12-16T12:15:48.212308+00:00"
+  },
+  "discharge_summary_006_aacfa284": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "4111953d1c3ca1efb026f5fccc4680b1dea3a2c4",
+    "vectors": 13,
+    "indexed_at": "2026-12-16T12:15:48.616821+00:00"
+  },
+  "imaging_report_001_9c90bbe5": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "43f686d4c99205fd5335bf62dba2668fae093780",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:49.223327+00:00"
+  },
+  "imaging_report_002_7ca46af8": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "c5a6d37641c5bca2519e4970fb65846d9600cf67",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:49.468990+00:00"
+  },
+  "imaging_report_003_8643cc10": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "5a297909c30338565df208893e84f290fff0f9e9",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:49.697207+00:00"
+  },
+  "imaging_report_004_db777902": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "47de41b1fc2afc93948b42dfdadaaa26807ee705",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:49.941652+00:00"
+  },
+  "imaging_report_005_b7e445cb": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "38ccd43ad9fefc946b656dabddce3f10a7c3f4de",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:50.179984+00:00"
+  },
+  "imaging_report_006_6eb53cd9": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "99f5787c02eac5dc14c06625afdabce5ddb0f5b9",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:50.415464+00:00"
+  },
+  "lab_report_001_358d0616": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "51dcc53a2264cbf1f94324b48669c7616941787f",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:50.667357+00:00"
+  },
+  "lab_report_002_86685777": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "2b73d5fb402f2ddadf2351b8beabca22997365fc",
+    "vectors": 2,
+    "indexed_at": "2026-12-16T12:15:50.970706+00:00"
+  },
+  "lab_report_003_877c1b40": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "88d2263090f0c8ae8e9313080c487662222849a8",
+    "vectors": 3,
+    "indexed_at": "2026-12-16T12:15:51.318524+00:00"
+  },
+  "lab_report_004_2e06eaff": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "d6dc6c7eada8a40f9351e2ec2d6c19b35942ed19",
+    "vectors": 2,
+    "indexed_at": "2026-12-16T12:15:51.695593+00:00"
+  },
+  "lab_report_005_7266b189": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "3704772791970e459d21e62aa348c30198488072",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:52.032929+00:00"
+  },
+  "lab_report_006_1d1c33a9": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "f9177855ec62f9a04741badc0a13cb13dc316dd2",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:52.304781+00:00"
+  },
+  "medical_history_001_fd69ef02": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "aa4588f978503dd5525958e01f1cd8993e6d18e4",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:52.532484+00:00"
+  },
+  "medical_history_002_f8960fdd": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "379acffcf03af8b2050f853fbf37cde02b0d955f",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:52.713840+00:00"
+  },
+  "medical_history_003_e5512405": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "75767cc04e53a4d9ea8bfd68cc43f0c921593afe",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:52.857723+00:00"
+  },
+  "medical_history_004_6c9cc07f": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "1d966716df22f2f3ca4e3324b83ffd4e0f5384dd",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.003234+00:00"
+  },
+  "medical_history_005_092511d1": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "93dc882f5b70fb203c6291269cc4fee222f7792f",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.142609+00:00"
+  },
+  "medical_history_006_8bff6ef6": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "f4009430c79da8cc57a24969b867a573a9f15274",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.287824+00:00"
+  },
+  "prescription_001_bdd7508b": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "f5933a7b5685ecf4dfdcb444df4d75981989dc09",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.429345+00:00"
+  },
+  "prescription_002_4111ad06": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "38600218299a446c982fbe6f1182eb7daf7867d5",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.568389+00:00"
+  },
+  "prescription_003_b56d9524": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "719e035a6de699dcf271a6be3c16423fd33d1646",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.708414+00:00"
+  },
+  "prescription_004_7d1354b6": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "e19aaed0377d3ef6ed31e9d966119ed60c324622",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.850179+00:00"
+  },
+  "prescription_005_bfafd93d": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "c7ef8ac0ea3042abbf71b2a38712992591ba5106",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:53.994771+00:00"
+  },
+  "prescription_006_d9a95d08": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "2f4e51b4eb586d60283a2102a61b4f5ffb8960c4",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:15:54.136824+00:00"
+  },
+  "case_report_form_006_f5f4b353": {
+    "fingerprint": "sentence_transformers:sentence-transformers/all-MiniLM-L6-v2:384",
+    "collection": "clinical_chunks__sentence-transformers-all-minilm-l6-v2-30bade50",
+    "content_hash": "5390d03ce2b0cb5551a13875dd591870da528b91",
+    "vectors": 1,
+    "indexed_at": "2026-12-16T12:53:15.001852+00:00"
+  }
+}

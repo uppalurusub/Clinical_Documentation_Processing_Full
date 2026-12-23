@@ -1,0 +1,58 @@
+
+
+1. Clinical report
+
+{
+  "text": "Clinical Report\nPatient ID: SYN-1042  Date of visit: 2026-03-14\nChief Complaint: Shortness of breath for 3 days.\nHistory of Present Illness: 64-year-old with known COPD presents with worsening dyspnea.\nExamination: BP 152/88 mmHg, pulse 96 bpm, SpO2 93% on room air. Bilateral wheeze.\nAssessment: Acute exacerbation of COPD.\nPlan: Prednisolone 40 mg once daily for 5 days, review in clinic in 1 week.",
+  "mode": "rules"
+}
+
+2. Lab report
+
+{
+  "text": "Laboratory Report\nPatient ID: SYN-2210\nSpecimen: Venous blood  Collected: 2026-02-03 08:15\nTest Results:\nHemoglobin 11.2 g/dL (Reference Range 13.0 - 17.0) LOW\nCreatinine 1.4 mg/dL (Reference Range 0.7 - 1.3) HIGH\nPotassium 4.6 mmol/L (Reference Range 3.5 - 5.1)\nInterpretation: Mild anaemia and raised creatinine; repeat renal function in 2 weeks.",
+  "mode": "rules"
+}
+
+3. Discharge summary
+
+{
+  "text": "Discharge Summary\nPatient ID: SYN-3307\nAdmission Date: 2025-11-30  Discharge Date: 2025-12-03\nPrimary Diagnosis: Community-acquired pneumonia\nHospital Course: Treated with IV antibiotics, oxygen weaned on day 2, afebrile for 48 hours.\nDischarge Medications:\nAmoxicillin 500 mg three times daily\nOmeprazole 20 mg once daily\nFollow-up: GP review on 2025-12-19.",
+  "mode": "rules"
+}
+
+4. Prescription
+
+{
+  "text": "Medication Order\nPrescriber: Clinic 11, Prescriber ID PR-870\nPatient ID: SYN-1257  Date: 2026-04-29\nMedications:\nAmoxicillin 500 mg capsule, oral, three times daily for 7 days.\nDispense: 21  Refills: 0\nInstructions: Sig: take with water after food. Complete the full course.",
+  "mode": "rules"
+}
+
+5. Medical history
+
+{
+  "text": "Medical History\nPatient ID: SYN-4581\nPast Medical History: Type 2 diabetes mellitus (2015), hypertension (2018).\nSurgical History: Appendectomy (2004).\nAllergies: Penicillin (rash)\nFamily History: Father - myocardial infarction at 58.\nSocial History: Non-smoker, occasional alcohol.",
+  "mode": "rules"
+}
+
+
+6. Clinical trial protocol
+
+{
+  "text": "Clinical Trial Protocol\nProtocol Number: SYN-CT-2026-07\nStudy Design: Phase II, randomized, double-blind, placebo-controlled study in 120 participants.\nPrimary Endpoint: Change in HbA1c from baseline to week 12.\nInclusion Criteria: Adults aged 18-75 with type 2 diabetes.\nExclusion Criteria: eGFR below 45 mL/min/1.73m2. Participation in another study within 30 days.",
+  "mode": "hybrid"
+}
+
+7. Case report form
+
+{
+  "text": "Case Report Form\nStudy: SYN-CT-2026-07  Site: 004\nSubject ID: S-0193  Visit: Visit 2 (Week 4)\nVital Signs: BP 128/79 mmHg, heart rate 72 bpm\nAdverse Events: None reported since last visit.\nConcomitant Medications: Metformin 1000 mg twice daily.\nInvestigator signature: ______  Date: 2026-05-10",
+  "mode": "hybrid"
+}
+
+8. Imaging report (mode left out, so it uses the default hybrid)
+
+{
+  "text": "Imaging Report\nExam: CT chest with contrast  Date: 2026-01-22\nClinical Indication: Persistent cough, smoker.\nTechnique: Axial images with IV contrast.\nFindings: A 9 mm solid nodule in the right upper lobe. No lymphadenopathy. No pleural effusion.\nImpression: 9 mm solid nodule in the right upper lobe. Recommend follow-up CT in 3 months."
+}
+

@@ -1,0 +1,69 @@
+tech_stack:
+  - layer: Language & runtime
+    choice: Python 3.11+ in a local .venv
+    reason: Rich NLP/LLM ecosystem; matches existing projects
+    phase: 1
+  - layer: Configuration
+    choice: YAML (PyYAML)
+    reason: Human-readable single source of truth for requirements and settings
+    phase: 1
+  - layer: Storage
+    choice: Local files - JSON, CSV, Markdown, Parquet (optional)
+    reason: No database required; easy to inspect and version
+    phase: 1
+  - layer: File parsing
+    choice: pdfplumber, pypdf, python-docx
+    reason: Reliable text extraction for PDF and DOCX
+    phase: 2
+  - layer: Traditional NLP
+    choice: spaCy, scispaCy, negspacy, NLTK, scikit-learn
+    reason: Fast, explainable baseline for classification and NER
+    phase: 2
+  - layer: Embeddings & retrieval
+    choice: Sentence Transformers (default all-MiniLM-L6-v2) + ChromaDB PersistentClient
+    reason: Local embeddings; embedded vector store persisted as files, no server process
+    phase: 4
+  - layer: LLM
+    choice: Llama 3.3 70B Instruct via OpenRouter (OpenAI-compatible API, httpx client)
+    reason: Strong open-weight model for grounded answers; one key, provider fallback handled by OpenRouter
+    phase: 6
+  - layer: API framework
+    choice: FastAPI + Uvicorn
+    reason: Typed endpoints, automatic OpenAPI docs, async file uploads
+    phase: 2
+  - layer: Schemas and settings
+    choice: Pydantic v2 + pydantic-settings (environment variables, .env)
+    reason: Validated requests/responses and configuration without code changes
+    phase: 2
+  - layer: Agent orchestration
+    choice: LangGraph (StateGraph, TypedDict state, conditional edges)
+    reason: Explicit state graph for the five agents; retry and hand-over routing; matches pilot experience
+    phase: 5
+  - layer: Evaluation
+    choice: Labelled evaluation set (data/evaluation) + metric suite (backend/evaluation), KPI scorecard
+    reason: Classification, extraction, retrieval and answer quality measured against verified labels
+    phase: 7
+  - layer: Monitoring
+    choice: File-based logs (llm_calls, graph_runs, metrics JSONL) + /monitoring endpoints, config/pricing.yaml
+    reason: Token usage, LLM cost, processing time and latency without a database or external service
+    phase: 7
+  - layer: User interface (optional)
+    choice: Streamlit
+    reason: Quick reviewer-facing demo
+    phase: 5
+  - layer: Testing
+    choice: pytest
+    reason: Unit tests per agent and for configuration validation; unit/integration/regression markers and JUnit XML reports
+    phase: 1
+  - layer: Performance testing
+    choice: httpx + uvicorn subprocess (standard library threads)
+    reason: Latency and throughput of the real HTTP server without extra tools
+    phase: 8
+  - layer: Deployment
+    choice: Zip package with SHA-256 manifest + setup/start/backup scripts (bat/sh), one uvicorn process
+    reason: Controlled pilot on one machine without Docker or a database; repeatable and verifiable
+    phase: 9
+  - layer: Reporting
+    choice: python-pptx
+    reason: Final presentation generated from the evaluation and KPI result files, with native charts
+    phase: 9
